@@ -86,7 +86,7 @@ public class JuegoFlowFree extends Juego {
         if (estado != Estado.JUGANDO) {
             return false;
         }
-        Trazo antes = new Trazo(tablero.getCaminos());
+        trazo antes = new trazo(tablero.getCaminos());
         if (tablero.empezarTrazo(fila, columna)) {
             trazoPendiente = antes;
             return true;
