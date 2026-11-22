@@ -11,12 +11,19 @@ package pantallas;
 
 import Main.VentanaPrincipal;
 import componentes.RecursosImagenes;
+import java.awt.Color;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import javax.swing.BorderFactory;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 
 public abstract class Pantalla {
 
@@ -46,6 +53,7 @@ public abstract class Pantalla {
 
     public final void mostrar() {
         activa = true;
+        actualizarTextos();
         alMostrar();
         panel.revalidate();
         panel.repaint();
@@ -63,6 +71,9 @@ public abstract class Pantalla {
     }
 
     protected void alOcultar() {
+    }
+
+    public void actualizarTextos() {
     }
 
     protected void dibujar(Graphics2D g) {
@@ -87,6 +98,55 @@ public abstract class Pantalla {
     protected void agregar(JComponent componente, int x, int y, int ancho, int alto) {
         componente.setBounds(x, y, ancho, alto);
         panel.add(componente);
+    }
+
+    protected JTextField crearCampoTexto() {
+        JTextField campo = new JTextField() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                RecursosImagenes.pintarCaja(g2, getWidth(), getHeight(), hasFocus());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        campo.setOpaque(false);
+        campo.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
+        campo.setForeground(RecursosImagenes.TEXTO);
+        campo.setCaretColor(RecursosImagenes.DORADO);
+        campo.setFont(RecursosImagenes.getFuenteTexto(17f));
+        campo.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                campo.repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                campo.repaint();
+            }
+        });
+        return campo;
+    }
+
+    protected JLabel crearEtiqueta() {
+        JLabel etiqueta = new JLabel();
+        etiqueta.setForeground(RecursosImagenes.TEXTO_SUAVE);
+        etiqueta.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        return etiqueta;
+    }
+
+    protected void dibujarTextoCentrado(Graphics2D g, String texto, int y) {
+        FontMetrics medidas = g.getFontMetrics();
+        g.drawString(texto, (getAncho() - medidas.stringWidth(texto)) / 2, y);
+    }
+
+    protected void dibujarTitulo(Graphics2D g, String texto, int y, float tamano) {
+        g.setFont(RecursosImagenes.getFuenteTitulo(tamano));
+        g.setColor(new Color(122, 74, 18));
+        dibujarTextoCentrado(g, texto, y + 3);
+        g.setColor(RecursosImagenes.DORADO);
+        dibujarTextoCentrado(g, texto, y);
     }
 
     private void pintar(Graphics g) {

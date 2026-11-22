@@ -16,15 +16,20 @@ import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import pantallas.GestorNavegacion;
+import pantallas.Pantalla;
 import pantallas.PantallaCarga;
+import pantallas.PantallaLogin;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
+import usuarios.Usuario;
 
 public class VentanaPrincipal extends JFrame {
 
     public static final int ANCHO = 430;
     public static final int ALTO = 932;
     public static final String PANTALLA_LOGIN = "login";
+    public static final String PANTALLA_REGISTRO = "registro";
+    public static final String PANTALLA_MENU = "menu";
 
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
@@ -55,6 +60,7 @@ public class VentanaPrincipal extends JFrame {
 
     private void registrarPantallas() {
         navegacion.registrar(new PantallaCarga(this));
+        navegacion.registrar(new PantallaLogin(this));
     }
 
     public void iniciar() {
@@ -66,6 +72,23 @@ public class VentanaPrincipal extends JFrame {
         if (navegacion.estaRegistrada(PANTALLA_LOGIN)) {
             navegacion.irSinRegreso(PANTALLA_LOGIN);
         }
+    }
+
+    public void alIniciarSesion() {
+        Usuario usuario = gestorUsuarios.getUsuarioActual();
+        setIdioma(usuario.getPreferencias().getIdioma());
+        if (navegacion.estaRegistrada(PANTALLA_MENU)) {
+            navegacion.irSinRegreso(PANTALLA_MENU);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!",
+                    "FreeFlow", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    public void cerrarSesion() {
+        gestorUsuarios.cerrarSesion();
+        navegacion.irSinRegreso(PANTALLA_LOGIN);
     }
 
     public void salir() {
@@ -99,7 +122,44 @@ public class VentanaPrincipal extends JFrame {
             if (gestorUsuarios.haySesion()) {
                 gestorUsuarios.getUsuarioActual().getPreferencias().setIdioma(idioma);
             }
+            Pantalla actual = navegacion.getActual();
+            if (actual != null) {
+                actual.actualizarTextos();
+            }
             repaint();
+        }
+    }
+
+    public String textoResultado(GestorUsuarios.Resultado resultado) {
+        switch (resultado) {
+            case OK:
+                return "";
+            case USUARIO_VACIO:
+                return texto("Escribe tu nombre de usuario", "Enter your username");
+            case USUARIO_CON_ESPACIOS:
+                return texto("El usuario no puede tener espacios", "Username cannot contain spaces");
+            case USUARIO_INVALIDO:
+                return texto("Usa solo letras, números o _ (máx. 20)", "Use only letters, numbers or _ (max. 20)");
+            case USUARIO_EXISTE:
+                return texto("Ese usuario ya existe", "That username is already taken");
+            case NOMBRE_VACIO:
+                return texto("Escribe tu nombre completo", "Enter your full name");
+            case CONTRASENA_VACIA:
+                return texto("Escribe tu contraseña", "Enter your password");
+            case CONTRASENA_DEBIL:
+                return texto("La contraseña no cumple todas las reglas", "Password does not meet all the rules");
+            case CONTRASENAS_NO_COINCIDEN:
+                return texto("Las contraseñas no coinciden", "Passwords do not match");
+            case USUARIO_NO_EXISTE:
+                return texto("El usuario no existe", "User does not exist");
+            case CONTRASENA_INCORRECTA:
+                return texto("Contraseña incorrecta", "Incorrect password");
+            case SIN_SESION:
+                return texto("No hay una sesión iniciada", "No user is signed in");
+            case ARCHIVO_DANADO:
+                return texto("Los datos de este usuario están dañados", "This user's data is corrupted");
+            default:
+                return texto("No se pudo guardar la información", "Could not save the information");
         }
     }
 
