@@ -20,6 +20,7 @@ import pantallas.Pantalla;
 import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
 import pantallas.PantallaLogin;
+import pantallas.PantallaRegistro;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
 import usuarios.Usuario;
@@ -65,6 +66,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaInicio(this));
         navegacion.registrar(carga);
         navegacion.registrar(new PantallaLogin(this));
+        navegacion.registrar(new PantallaRegistro(this));
     }
 
     public void iniciar() {
