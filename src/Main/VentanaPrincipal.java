@@ -18,6 +18,7 @@ import javax.swing.JOptionPane;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
 import pantallas.PantallaCarga;
+import pantallas.PantallaInicio;
 import pantallas.PantallaLogin;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
@@ -34,6 +35,7 @@ public class VentanaPrincipal extends JFrame {
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
     private final GestorNavegacion navegacion;
+    private PantallaCarga carga;
     private String idioma = Preferencias.ESPANOL;
 
     public VentanaPrincipal() {
@@ -59,18 +61,25 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void registrarPantallas() {
-        navegacion.registrar(new PantallaCarga(this));
+        carga = new PantallaCarga(this);
+        navegacion.registrar(new PantallaInicio(this));
+        navegacion.registrar(carga);
         navegacion.registrar(new PantallaLogin(this));
     }
 
     public void iniciar() {
         setVisible(true);
+        navegacion.irSinRegreso(PantallaInicio.NOMBRE);
+    }
+
+    public void viajar(int origen, int destino, String siguiente, boolean anunciarDestino) {
+        carga.prepararViaje(origen, destino, siguiente, anunciarDestino);
         navegacion.irSinRegreso(PantallaCarga.NOMBRE);
     }
 
-    public void terminarCarga() {
-        if (navegacion.estaRegistrada(PANTALLA_LOGIN)) {
-            navegacion.irSinRegreso(PANTALLA_LOGIN);
+    public void terminarViaje(String siguiente) {
+        if (navegacion.estaRegistrada(siguiente)) {
+            navegacion.irSinRegreso(siguiente);
         }
     }
 

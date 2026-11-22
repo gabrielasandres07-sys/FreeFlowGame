@@ -10,24 +10,32 @@ package pantallas;
  */
 
 import Main.VentanaPrincipal;
+import componentes.AnimacionBrujula;
 import componentes.RecursosImagenes;
 import java.awt.Color;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import javax.swing.Timer;
 
 public class PantallaCarga extends Pantalla {
 
     public static final String NOMBRE = "carga";
-    private static final int DURACION_MS = 1800;
     private static final int PASO_MS = 30;
+    private static final int TAMANO_BRUJULA = 270;
+    private static final int CENTRO_Y = 380;
+    private static final int CAJA_Y = 560;
 
+    private final AnimacionBrujula brujula;
     private final Timer temporizador;
-    private int transcurrido;
+    private int origen;
+    private int destino;
+    private String siguiente;
+    private boolean anunciarDestino;
 
     public PantallaCarga(VentanaPrincipal ventana) {
         super(ventana, "menu");
+        brujula = new AnimacionBrujula();
         temporizador = new Timer(PASO_MS, e -> avanzar());
+        prepararViaje(AnimacionBrujula.NARNIA, AnimacionBrujula.NARNIA, VentanaPrincipal.PANTALLA_LOGIN, false);
     }
 
     @Override
@@ -35,9 +43,16 @@ public class PantallaCarga extends Pantalla {
         return NOMBRE;
     }
 
+    public final void prepararViaje(int origen, int destino, String siguiente, boolean anunciarDestino) {
+        this.origen = origen;
+        this.destino = destino;
+        this.siguiente = siguiente;
+        this.anunciarDestino = anunciarDestino;
+    }
+
     @Override
     protected void alMostrar() {
-        transcurrido = 0;
+        brujula.iniciar(origen, destino);
         temporizador.start();
     }
 
@@ -52,43 +67,58 @@ public class PantallaCarga extends Pantalla {
     }
 
     private void avanzar() {
-        transcurrido += PASO_MS;
+        brujula.avanzar(PASO_MS);
         repintar();
-        if (transcurrido >= DURACION_MS) {
+        if (brujula.estaTerminada()) {
             temporizador.stop();
-            ventana.terminarCarga();
+            ventana.terminarViaje(siguiente);
+        }
+    }
+
+    private String nombreMundo(int mundo) {
+        switch (mundo) {
+            case AnimacionBrujula.ACADEMIA:
+                return ventana.texto("la Academia", "the Academy");
+            case AnimacionBrujula.ESPACIO:
+                return ventana.texto("el Espacio", "Space");
+            default:
+                return "Narnia";
+        }
+    }
+
+    private String mensaje() {
+        if (!anunciarDestino) {
+            return ventana.texto("Buscando el camino...", "Searching for the path...");
+        }
+        switch (brujula.getFase()) {
+            case BUSCANDO:
+                return ventana.texto("Buscando el camino...", "Searching for the path...");
+            case ENCONTRANDO:
+                return ventana.texto("Encontrando el mundo...", "Finding the world...");
+            default:
+                return ventana.texto("Viajando a ", "Traveling to ") + nombreMundo(destino) + "...";
         }
     }
 
     @Override
-    protected void dibujar(Graphics2D g2) {
+    protected void dibujar(Graphics2D g) {
         int ancho = getAncho();
-        int centroY = getAlto() / 2;
+        dibujarTitulo(g, "FreeFlow", 150, 52f);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(17f));
+        g.setColor(RecursosImagenes.DORADO_CLARO);
+        dibujarTextoCentrado(g, ventana.texto("Un viaje entre mundos", "A journey between worlds"), 188);
 
-        g2.setFont(RecursosImagenes.getFuenteTitulo(52f));
-        String titulo = "FreeFlow";
-        FontMetrics medidas = g2.getFontMetrics();
-        int x = (ancho - medidas.stringWidth(titulo)) / 2;
-        g2.setColor(new Color(122, 74, 18));
-        g2.drawString(titulo, x, centroY - 40 + 3);
-        g2.setColor(RecursosImagenes.DORADO);
-        g2.drawString(titulo, x, centroY - 40);
+        brujula.dibujar(g, ancho / 2, CENTRO_Y, TAMANO_BRUJULA);
 
-        g2.setFont(RecursosImagenes.getFuenteTexto(16f));
-        String subtitulo = ventana.texto("Conecta los mundos", "Connect the worlds");
-        medidas = g2.getFontMetrics();
-        g2.setColor(RecursosImagenes.TEXTO_SUAVE);
-        g2.drawString(subtitulo, (ancho - medidas.stringWidth(subtitulo)) / 2, centroY);
+        g.setColor(new Color(20, 13, 44, 160));
+        g.fillRoundRect(ancho / 2 - 160, CAJA_Y, 320, 56, 28, 28);
+        boolean llegando = anunciarDestino
+                && brujula.getFase() != AnimacionBrujula.Fase.BUSCANDO
+                && brujula.getFase() != AnimacionBrujula.Fase.ENCONTRANDO;
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(18f));
+        g.setColor(llegando ? RecursosImagenes.DORADO_CLARO : RecursosImagenes.TEXTO);
+        dibujarTextoCentrado(g, mensaje(), CAJA_Y + 35);
 
-        int barraAncho = 240;
-        int barraX = (ancho - barraAncho) / 2;
-        int barraY = centroY + 60;
-        g2.setColor(RecursosImagenes.MORADO_OSCURO);
-        g2.fillRoundRect(barraX, barraY, barraAncho, 14, 14, 14);
-        g2.setColor(RecursosImagenes.DORADO);
-        int progreso = Math.min(barraAncho, barraAncho * transcurrido / DURACION_MS);
-        g2.fillRoundRect(barraX, barraY, progreso, 14, 14, 14);
-        g2.setColor(RecursosImagenes.DORADO_OSCURO);
-        g2.drawRoundRect(barraX, barraY, barraAncho, 14, 14, 14);
+        brujula.dibujarDestello(g, ancho, getAlto());
     }
 }
