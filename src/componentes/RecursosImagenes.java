@@ -9,6 +9,7 @@ package componentes;
  * @author USER
  */
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
@@ -149,6 +150,15 @@ public class RecursosImagenes {
         }
         g.dispose();
         return imagen;
+    }
+
+    public static void pintarCaja(Graphics2D g, int ancho, int alto, boolean enfocada) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(20, 13, 44, 220));
+        g.fillRoundRect(0, 0, ancho - 1, alto - 1, 28, 28);
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(enfocada ? DORADO : DORADO_OSCURO);
+        g.drawRoundRect(1, 1, ancho - 3, alto - 3, 26, 26);
     }
 
     public static BufferedImage getAvatar(String id) {
