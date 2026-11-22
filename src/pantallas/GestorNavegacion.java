@@ -8,7 +8,6 @@ package pantallas;
  *
  * @author USER
  */
-
 import java.awt.CardLayout;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -36,7 +35,7 @@ public class GestorNavegacion {
             throw new IllegalArgumentException("Pantalla repetida: " + pantalla.getNombre());
         }
         pantallas.put(pantalla.getNombre(), pantalla);
-        contenedor.add(pantalla, pantalla.getNombre());
+        contenedor.add(pantalla.getPanel(), pantalla.getNombre());
     }
 
     public boolean estaRegistrada(String nombre) {

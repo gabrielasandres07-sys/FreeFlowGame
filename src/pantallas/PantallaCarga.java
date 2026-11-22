@@ -13,9 +13,7 @@ import Main.VentanaPrincipal;
 import componentes.RecursosImagenes;
 import java.awt.Color;
 import java.awt.FontMetrics;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import javax.swing.Timer;
 
 public class PantallaCarga extends Pantalla {
@@ -55,7 +53,7 @@ public class PantallaCarga extends Pantalla {
 
     private void avanzar() {
         transcurrido += PASO_MS;
-        repaint();
+        repintar();
         if (transcurrido >= DURACION_MS) {
             temporizador.stop();
             ventana.terminarCarga();
@@ -63,13 +61,9 @@ public class PantallaCarga extends Pantalla {
     }
 
     @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        int ancho = getWidth();
-        int centroY = getHeight() / 2;
+    protected void dibujar(Graphics2D g2) {
+        int ancho = getAncho();
+        int centroY = getAlto() / 2;
 
         g2.setFont(RecursosImagenes.getFuenteTitulo(52f));
         String titulo = "FreeFlow";
@@ -96,6 +90,5 @@ public class PantallaCarga extends Pantalla {
         g2.fillRoundRect(barraX, barraY, progreso, 14, 14, 14);
         g2.setColor(RecursosImagenes.DORADO_OSCURO);
         g2.drawRoundRect(barraX, barraY, barraAncho, 14, 14, 14);
-        g2.dispose();
     }
 }
