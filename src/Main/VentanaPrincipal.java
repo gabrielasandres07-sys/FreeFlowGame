@@ -9,6 +9,7 @@ package Main;
  * @author USER
  */
 import archivos.GestorArchivos;
+import componentes.MensajeFlotante;
 import componentes.RecursosImagenes;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
@@ -40,6 +41,7 @@ public class VentanaPrincipal extends JFrame {
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
     private final GestorNavegacion navegacion;
+    private final MensajeFlotante mensajes;
     private PantallaCarga carga;
     private String idioma = Preferencias.ESPANOL;
 
@@ -48,9 +50,12 @@ public class VentanaPrincipal extends JFrame {
         gestorArchivos = new GestorArchivos();
         gestorUsuarios = new GestorUsuarios(gestorArchivos);
         navegacion = new GestorNavegacion();
+        mensajes = new MensajeFlotante();
 
         navegacion.getContenedor().setPreferredSize(new Dimension(ANCHO, ALTO));
         setContentPane(navegacion.getContenedor());
+        setGlassPane(mensajes);
+        mensajes.setVisible(true);
         setResizable(false);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -94,11 +99,18 @@ public class VentanaPrincipal extends JFrame {
         Usuario usuario = gestorUsuarios.getUsuarioActual();
         setIdioma(usuario.getPreferencias().getIdioma());
         navegacion.irSinRegreso(PANTALLA_MENU);
+        mostrarMensaje(texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!", MensajeFlotante.Tipo.INFO);
     }
 
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
+        mensajes.limpiar();
         navegacion.irSinRegreso(PANTALLA_LOGIN);
+        mostrarMensaje(texto("Sesión cerrada", "Signed out"), MensajeFlotante.Tipo.INFO);
+    }
+
+    public void mostrarMensaje(String texto, MensajeFlotante.Tipo tipo) {
+        mensajes.mostrar(texto, tipo);
     }
 
     public void salir() {
