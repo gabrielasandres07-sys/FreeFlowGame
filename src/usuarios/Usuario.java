@@ -20,7 +20,7 @@ public class Usuario implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    public static final String AVATAR_POR_DEFECTO = "harry";
+    public static final String AVATAR_POR_DEFECTO = "inicial";
 
     private final String nombreUsuario;
     private String nombreCompleto;

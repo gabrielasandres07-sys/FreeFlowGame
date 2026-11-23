@@ -20,6 +20,7 @@ import pantallas.Pantalla;
 import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
 import pantallas.PantallaLogin;
+import pantallas.PantallaMenu;
 import pantallas.PantallaRegistro;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
@@ -32,6 +33,9 @@ public class VentanaPrincipal extends JFrame {
     public static final String PANTALLA_LOGIN = "login";
     public static final String PANTALLA_REGISTRO = "registro";
     public static final String PANTALLA_MENU = "menu";
+    public static final String PANTALLA_PARTIDAS = "partidas";
+    public static final String PANTALLA_CONFIGURACION = "configuracion";
+    public static final String PANTALLA_ESTADISTICAS = "estadisticas";
 
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
@@ -67,6 +71,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(carga);
         navegacion.registrar(new PantallaLogin(this));
         navegacion.registrar(new PantallaRegistro(this));
+        navegacion.registrar(new PantallaMenu(this));
     }
 
     public void iniciar() {
@@ -88,13 +93,7 @@ public class VentanaPrincipal extends JFrame {
     public void alIniciarSesion() {
         Usuario usuario = gestorUsuarios.getUsuarioActual();
         setIdioma(usuario.getPreferencias().getIdioma());
-        if (navegacion.estaRegistrada(PANTALLA_MENU)) {
-            navegacion.irSinRegreso(PANTALLA_MENU);
-        } else {
-            JOptionPane.showMessageDialog(this,
-                    texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!",
-                    "FreeFlow", JOptionPane.INFORMATION_MESSAGE);
-        }
+        navegacion.irSinRegreso(PANTALLA_MENU);
     }
 
     public void cerrarSesion() {
