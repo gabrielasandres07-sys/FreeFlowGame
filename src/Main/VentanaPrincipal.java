@@ -19,12 +19,15 @@ import java.io.File;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import juego.JuegoFlowFree;
 import juego.Partida;
+import juego.tablero;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
 import pantallas.PantallaAvatar;
 import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
+import pantallas.PantallaJuego;
 import pantallas.PantallaLogin;
 import pantallas.PantallaMenu;
 import pantallas.PantallaPartidas;
@@ -45,6 +48,7 @@ public class VentanaPrincipal extends JFrame {
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_MAPA = "mapa";
     public static final String PANTALLA_AVATAR = "avatar";
+    public static final String PANTALLA_JUEGO = "juego";
     public static final String AVATAR_PROPIO = "propio";
 
     private final GestorArchivos gestorArchivos;
@@ -52,6 +56,7 @@ public class VentanaPrincipal extends JFrame {
     private final GestorNavegacion navegacion;
     private final MensajeFlotante mensajes;
     private PantallaCarga carga;
+    private PantallaJuego pantallaJuego;
     private Partida partidaActual;
     private BufferedImage fotoPropia;
     private String duenoFoto;
@@ -91,6 +96,8 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaMenu(this));
         navegacion.registrar(new PantallaPartidas(this));
         navegacion.registrar(new PantallaAvatar(this));
+        pantallaJuego = new PantallaJuego(this);
+        navegacion.registrar(pantallaJuego);
     }
 
     public void iniciar() {
@@ -165,8 +172,21 @@ public class VentanaPrincipal extends JFrame {
         if (navegacion.estaRegistrada(PANTALLA_MAPA)) {
             navegacion.ir(PANTALLA_MAPA);
         } else {
-            mostrarMensaje(texto("El mapa de mundos llega pronto", "The world map is coming soon"), MensajeFlotante.Tipo.INFO);
+            jugarNivel(partida.tieneProgreso() ? partida.getNivelEnCurso() : partida.getSiguienteNivel());
         }
+    }
+
+    public void jugarNivel(int nivel) {
+        if (partidaActual == null || !partidaActual.estaDesbloqueado(nivel)) {
+            mostrarMensaje(texto("Ese nivel todavía está bloqueado", "That level is still locked"), MensajeFlotante.Tipo.ERROR);
+            return;
+        }
+        pantallaJuego.prepararNivel(partidaActual, nivel, crearJuegoDePrueba(nivel));
+        navegacion.ir(PANTALLA_JUEGO);
+    }
+
+    private JuegoFlowFree crearJuegoDePrueba(int nivel) {
+        return new JuegoFlowFree(new tablero(nivel + 4), 0, 0);
     }
 
     public Partida getPartidaActual() {
@@ -228,8 +248,8 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public void cerrar() {
-        gestorUsuarios.cerrarSesion();
         navegacion.liberarTodo();
+        gestorUsuarios.cerrarSesion();
         RecursosImagenes.liberar();
         dispose();
         System.exit(0);

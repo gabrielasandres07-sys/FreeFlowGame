@@ -61,6 +61,17 @@ public class JuegoFlowFree extends Juego {
         iniciar();
     }
 
+    public synchronized void continuar(int[][][] caminos, int segundos, int fallos) {
+        iniciar();
+        tablero.restaurar(caminos, fallos);
+        segundosTranscurridos = Math.max(0, segundos);
+        actualizar();
+    }
+
+    public synchronized int[][][] getCaminosGuardables() {
+        return tablero.exportarCaminos();
+    }
+
     @Override
     public synchronized void actualizar() {
         if (estado != Estado.JUGANDO) {

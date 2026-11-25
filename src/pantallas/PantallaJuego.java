@@ -1,0 +1,351 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package pantallas;
+
+/**
+ *
+ * @author USER
+ */
+
+import Main.VentanaPrincipal;
+import componentes.BotonImagen;
+import componentes.MensajeFlotante;
+import componentes.PanelTablero;
+import componentes.RecursosImagenes;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
+import javax.swing.Timer;
+import juego.Juego;
+import juego.JuegoFlowFree;
+import juego.Partida;
+import juego.Puntaje;
+import usuarios.Preferencias;
+import usuarios.Usuario;
+
+public class PantallaJuego extends Pantalla {
+
+    public static final String NOMBRE = VentanaPrincipal.PANTALLA_JUEGO;
+    private static final int TABLERO_Y = 322;
+    private static final int TABLERO_LADO = 390;
+    private static final int AVATAR_TAMANO = 64;
+
+    private final PanelTablero panelTablero;
+    private final BotonImagen botonPausa;
+    private final BotonImagen botonIdioma;
+    private final BotonImagen botonDeshacer;
+    private final BotonImagen botonReiniciar;
+    private final BotonImagen botonSiguiente;
+    private final BotonImagen botonSalir;
+    private final Timer reloj;
+
+    private Partida partida;
+    private JuegoFlowFree juego;
+    private int nivel;
+    private boolean resultadoRegistrado;
+
+    public PantallaJuego(VentanaPrincipal ventana) {
+        super(ventana, "menu");
+        panelTablero = new PanelTablero();
+        botonPausa = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonIdioma = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonDeshacer = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonReiniciar = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonSiguiente = new BotonImagen("", BotonImagen.Estilo.PRINCIPAL);
+        botonSalir = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonPausa.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        botonIdioma.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+
+        agregar(botonPausa, 16, 48, 100, 40);
+        agregar(botonIdioma, 344, 48, 70, 40);
+        agregar(panelTablero, 20, TABLERO_Y, TABLERO_LADO, TABLERO_LADO);
+        agregar(botonDeshacer, 20, 728, 185, 52);
+        agregar(botonSiguiente, 20, 728, 185, 52);
+        agregar(botonReiniciar, 225, 728, 185, 52);
+        agregar(botonSalir, 115, 806, 200, 50);
+
+        botonPausa.addActionListener(e -> alternarPausa());
+        botonIdioma.addActionListener(e -> ventana.setIdioma(ventana.texto(Preferencias.INGLES, Preferencias.ESPANOL)));
+        botonDeshacer.addActionListener(e -> deshacer());
+        botonReiniciar.addActionListener(e -> reiniciar());
+        botonSiguiente.addActionListener(e -> ventana.jugarNivel(nivel + 1));
+        botonSalir.addActionListener(e -> salir());
+        panelTablero.setAlCambiar(this::alMover);
+
+        reloj = new Timer(1000, e -> avanzarSegundo());
+    }
+
+    @Override
+    public String getNombre() {
+        return NOMBRE;
+    }
+
+    public void prepararNivel(Partida partida, int nivel, JuegoFlowFree juego) {
+        this.partida = partida;
+        this.nivel = nivel;
+        this.juego = juego;
+        resultadoRegistrado = false;
+        boolean continuar = partida.tieneProgreso() && partida.getNivelEnCurso() == nivel;
+        if (continuar) {
+            juego.continuar(partida.getCaminosEnCurso(), partida.getSegundosEnCurso(), partida.getFallosEnCurso());
+        } else {
+            partida.iniciarNivel(nivel);
+            juego.iniciar();
+        }
+        panelTablero.setJuego(juego);
+        ventana.guardarPartida(partida);
+        if (continuar) {
+            ventana.mostrarMensaje(ventana.texto("Sigues donde lo dejaste", "Picking up where you left off"),
+                    MensajeFlotante.Tipo.INFO);
+        }
+        revisarFin();
+        actualizarTextos();
+    }
+
+    @Override
+    protected void alMostrar() {
+        reloj.restart();
+    }
+
+    @Override
+    protected void alOcultar() {
+        reloj.stop();
+        if (juego != null && !juego.estaTerminado()) {
+            juego.pausar();
+            guardarProgreso();
+        }
+    }
+
+    @Override
+    public void liberarRecursos() {
+        reloj.stop();
+    }
+
+    @Override
+    public void actualizarTextos() {
+        boolean terminado = juego != null && juego.estaTerminado();
+        boolean gano = juego != null && juego.getEstado() == Juego.Estado.GANADO;
+        boolean pausado = juego != null && juego.getEstado() == Juego.Estado.PAUSADO;
+        botonPausa.setText(pausado ? ventana.texto("Seguir", "Resume") : ventana.texto("Pausa", "Pause"));
+        botonPausa.setVisible(!terminado);
+        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonDeshacer.setText(ventana.texto("Deshacer", "Undo"));
+        botonDeshacer.setVisible(!terminado);
+        botonDeshacer.setEnabled(juego != null && juego.puedeDeshacer());
+        botonSiguiente.setText(ventana.texto("Siguiente nivel", "Next level"));
+        botonSiguiente.setVisible(gano && nivel < Partida.TOTAL_NIVELES);
+        botonReiniciar.setText(terminado
+                ? (gano ? ventana.texto("Jugar otra vez", "Play again") : ventana.texto("Reintentar", "Try again"))
+                : ventana.texto("Reiniciar", "Restart"));
+        botonReiniciar.setEnabled(!pausado);
+        botonSalir.setText(ventana.texto("Salir del nivel", "Leave level"));
+        if (terminado) {
+            mostrarResultado();
+        }
+        repintar();
+    }
+
+    private void avanzarSegundo() {
+        if (juego == null) {
+            return;
+        }
+        juego.avanzarSegundo();
+        revisarFin();
+        repintar();
+    }
+
+    private void alMover() {
+        if (revisarFin()) {
+            return;
+        }
+        guardarProgreso();
+        actualizarTextos();
+    }
+
+    private void alternarPausa() {
+        if (juego == null) {
+            return;
+        }
+        if (juego.getEstado() == Juego.Estado.PAUSADO) {
+            juego.reanudar();
+        } else {
+            juego.pausar();
+            guardarProgreso();
+        }
+        actualizarTextos();
+        panelTablero.repaint();
+    }
+
+    private void deshacer() {
+        if (juego != null && juego.deshacer()) {
+            guardarProgreso();
+            actualizarTextos();
+            panelTablero.repaint();
+        }
+    }
+
+    private void reiniciar() {
+        if (juego == null) {
+            return;
+        }
+        partida.limpiarProgreso();
+        partida.iniciarNivel(nivel);
+        juego.reiniciar();
+        resultadoRegistrado = false;
+        panelTablero.setJuego(juego);
+        ventana.guardarPartida(partida);
+        actualizarTextos();
+    }
+
+    private void salir() {
+        if (!ventana.getNavegacion().regresar()) {
+            ventana.getNavegacion().irSinRegreso(VentanaPrincipal.PANTALLA_PARTIDAS);
+        }
+    }
+
+    private void guardarProgreso() {
+        if (partida == null || juego == null || juego.estaTerminado()) {
+            return;
+        }
+        partida.guardarProgreso(nivel, juego.getCaminosGuardables(), juego.getSegundosTranscurridos(), juego.getFallos());
+        ventana.guardarPartida(partida);
+    }
+
+    private boolean revisarFin() {
+        if (juego == null || !juego.estaTerminado() || resultadoRegistrado) {
+            return juego != null && juego.estaTerminado();
+        }
+        resultadoRegistrado = true;
+        if (juego.getEstado() == Juego.Estado.GANADO) {
+            Puntaje puntaje = juego.getPuntaje();
+            partida.registrarVictoria(nivel, puntaje);
+            ventana.mostrarMensaje(ventana.texto("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!"),
+                    MensajeFlotante.Tipo.EXITO);
+        } else {
+            partida.registrarDerrota(nivel);
+            ventana.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"), MensajeFlotante.Tipo.ERROR);
+        }
+        ventana.guardarPartida(partida);
+        actualizarTextos();
+        return true;
+    }
+
+    private void mostrarResultado() {
+        if (juego.getEstado() == Juego.Estado.GANADO) {
+            Puntaje puntaje = juego.getPuntaje();
+            panelTablero.mostrarMensaje(ventana.texto("¡Completado!", "Complete!"),
+                    puntaje.getPuntos() + ventana.texto(" puntos", " points") + "  ·  "
+                    + formatearTiempo(puntaje.getSegundosUsados()), puntaje.getEstrellas());
+        } else {
+            boolean porTiempo = juego.getTiempoLimite() > 0 && juego.getSegundosRestantes() == 0;
+            panelTablero.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"),
+                    porTiempo ? ventana.texto("Se acabó el tiempo", "Time is up")
+                            : ventana.texto("Llegaste al límite de fallos", "You reached the mistake limit"), -1);
+        }
+    }
+
+    private String formatearTiempo(int segundos) {
+        return (segundos / 60) + ":" + String.format("%02d", segundos % 60);
+    }
+
+    private String getMundo() {
+        if (nivel <= 2) {
+            return "Narnia";
+        }
+        if (nivel <= 4) {
+            return ventana.texto("Academia", "Academy");
+        }
+        return ventana.texto("Espacio", "Space");
+    }
+
+    private void dibujarAvatar(Graphics2D g, Usuario usuario, int x, int y) {
+        Shape circulo = new Ellipse2D.Double(x, y, AVATAR_TAMANO, AVATAR_TAMANO);
+        g.setColor(RecursosImagenes.MORADO);
+        g.fill(circulo);
+        BufferedImage avatar = ventana.getImagenAvatar(usuario);
+        if (avatar != null) {
+            Shape antes = g.getClip();
+            g.clip(circulo);
+            g.drawImage(avatar, x, y, AVATAR_TAMANO, AVATAR_TAMANO, null);
+            g.setClip(antes);
+        } else {
+            String inicial = usuario.getNombreCompleto().substring(0, 1).toUpperCase();
+            g.setFont(RecursosImagenes.getFuenteTitulo(28f));
+            g.setColor(RecursosImagenes.DORADO);
+            int ancho = g.getFontMetrics().stringWidth(inicial);
+            g.drawString(inicial, x + (AVATAR_TAMANO - ancho) / 2, y + AVATAR_TAMANO / 2 + 10);
+        }
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(RecursosImagenes.DORADO);
+        g.draw(circulo);
+    }
+
+    private void dibujarDato(Graphics2D g, int x, String titulo, String valor, boolean alerta) {
+        int y = 248;
+        g.setColor(new Color(20, 13, 44, 200));
+        g.fillRoundRect(x, y, 122, 60, 22, 22);
+        g.setStroke(new BasicStroke(1.5f));
+        g.setColor(alerta ? RecursosImagenes.ERROR : new Color(201, 151, 63, 150));
+        g.drawRoundRect(x, y, 122, 60, 22, 22);
+        g.setFont(RecursosImagenes.getFuenteTexto(13f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        g.drawString(titulo, x + (122 - g.getFontMetrics().stringWidth(titulo)) / 2, y + 22);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(22f));
+        g.setColor(alerta ? RecursosImagenes.ERROR : RecursosImagenes.DORADO_CLARO);
+        g.drawString(valor, x + (122 - g.getFontMetrics().stringWidth(valor)) / 2, y + 48);
+    }
+
+    @Override
+    protected void dibujar(Graphics2D g) {
+        if (juego == null) {
+            return;
+        }
+        int ancho = getAncho();
+        dibujarTitulo(g, ventana.texto("Nivel ", "Level ") + nivel, 100, 36f);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(16f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        dibujarTextoCentrado(g, getMundo() + "  ·  " + juego.getTablero().getTamano() + "x" + juego.getTablero().getTamano(), 126);
+
+        g.setColor(new Color(20, 13, 44, 200));
+        g.fillRoundRect(20, 144, ancho - 40, 92, 26, 26);
+        g.setStroke(new BasicStroke(1.5f));
+        g.setColor(new Color(201, 151, 63, 150));
+        g.drawRoundRect(20, 144, ancho - 40, 92, 26, 26);
+
+        Usuario usuario = ventana.getGestorUsuarios().getUsuarioActual();
+        if (usuario != null) {
+            dibujarAvatar(g, usuario, 34, 158);
+            g.setFont(RecursosImagenes.getFuenteSubtitulo(19f));
+            g.setColor(RecursosImagenes.DORADO_CLARO);
+            g.drawString(usuario.getNombreCompleto(), 112, 184);
+        }
+        if (partida != null) {
+            g.setFont(RecursosImagenes.getFuenteTexto(14f));
+            g.setColor(RecursosImagenes.TEXTO_SUAVE);
+            g.drawString(partida.getNombre(), 112, 206);
+        }
+        int porcentaje = juego.getPorcentajeCompletado();
+        g.setColor(new Color(203, 187, 232, 50));
+        g.fillRoundRect(112, 216, ancho - 112 - 36, 8, 8, 8);
+        g.setColor(RecursosImagenes.DORADO);
+        g.fillRoundRect(112, 216, (ancho - 112 - 36) * porcentaje / 100, 8, 8, 8);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        String textoPorcentaje = porcentaje + "%";
+        g.drawString(textoPorcentaje, ancho - 36 - g.getFontMetrics().stringWidth(textoPorcentaje), 206);
+
+        boolean conLimite = juego.getTiempoLimite() > 0;
+        int segundos = conLimite ? juego.getSegundosRestantes() : juego.getSegundosTranscurridos();
+        dibujarDato(g, 20, conLimite ? ventana.texto("Te quedan", "Time left") : ventana.texto("Tiempo", "Time"),
+                formatearTiempo(segundos), conLimite && segundos <= 15);
+        boolean conFallos = juego.getFallosMaximos() > 0;
+        dibujarDato(g, 154, ventana.texto("Fallos", "Mistakes"),
+                conFallos ? juego.getFallos() + "/" + juego.getFallosMaximos() : String.valueOf(juego.getFallos()),
+                conFallos && juego.getFallos() >= juego.getFallosMaximos() - 1);
+        dibujarDato(g, 288, ventana.texto("Movimientos", "Moves"), String.valueOf(juego.getMovimientos()), false);
+    }
+}

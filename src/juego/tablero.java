@@ -11,6 +11,7 @@ package juego;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ public class tablero implements Serializable {
 
     private final Map<Integer, Camino> caminos = new LinkedHashMap<>();
     private final Map<Integer, List<Celda>> puntos = new LinkedHashMap<>();
+    private final List<ElementoJuego> elementos = new ArrayList<>();
 
     private Camino caminoActivo;
     private boolean trazoCambio;
@@ -48,6 +50,27 @@ public class tablero implements Serializable {
 
     public void ponerRoca(int fila, int columna) {
         celdas[fila][columna].bloquear();
+    }
+
+    public void agregar(ElementoJuego elemento) {
+        if (!dentro(elemento.getFila(), elemento.getColumna())) {
+            throw new IllegalArgumentException("Elemento fuera del tablero: " + elemento);
+        }
+        elementos.add(elemento);
+        if (elemento instanceof Punto) {
+            ponerPunto(elemento.getFila(), elemento.getColumna(), ((Punto) elemento).getColor());
+        } else if (elemento instanceof Obstaculo) {
+            ponerRoca(elemento.getFila(), elemento.getColumna());
+        }
+    }
+
+    private boolean permitePaso(Celda desde, Celda hacia, int color) {
+        for (ElementoJuego elemento : elementos) {
+            if (!elemento.permitePaso(desde.getFila(), desde.getColumna(), hacia.getFila(), hacia.getColumna(), color)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean empezarTrazo(int fila, int columna) {
@@ -94,7 +117,7 @@ public class tablero implements Serializable {
         }
 
         boolean puntoAjeno = celda.esPunto() && celda.getColorPunto() != caminoActivo.getColor();
-        if (celda.esBloqueada() || puntoAjeno) {
+        if (celda.esBloqueada() || puntoAjeno || !permitePaso(caminoActivo.getUltima(), celda, caminoActivo.getColor())) {
             fallos++;
             return false;
         }
@@ -124,52 +147,82 @@ public class tablero implements Serializable {
         int llenables = 0;
         for (Celda[] fila : celdas) {
             for (Celda c : fila) {
-                if (!c.esBloqueada()) {
+                if (!c.esBloqueada() && !c.esPunto()) {
                     llenables++;
-                    if (c.estaOcupada()) {
+                    if (c.getColorCamino() != Celda.SIN_COLOR) {
                         ocupadas++;
                     }
                 }
             }
         }
-        return llenables == 0 ? 0 : ocupadas * 100 / llenables;
+        return llenables == 0 ? 100 : ocupadas * 100 / llenables;
     }
 
     public boolean estaGanado() {
-        for (Map.Entry<Integer, List<Celda>> par : puntos.entrySet()) {
-            List<Celda> extremos = par.getValue();
+        for (List<Celda> extremos : puntos.values()) {
             if (extremos.size() != 2) {
                 return false;
             }
-            boolean[][] visitadas = new boolean[tamano][tamano];
-            if (!estaConectado(extremos.get(0), extremos.get(1), par.getKey(), visitadas)) {
+        }
+        for (Camino camino : caminos.values()) {
+            if (!camino.estaCompleto()) {
                 return false;
             }
         }
         return getPorcentajeCompletado() == 100;
     }
 
-    private boolean estaConectado(Celda actual, Celda destino, int color, boolean[][] visitadas) {
-        int f = actual.getFila();
-        int c = actual.getColumna();
-
-        if (visitadas[f][c] || actual.getColorCamino() != color) {
-            return false;
+    public int[][][] exportarCaminos() {
+        int mayor = -1;
+        for (int color : caminos.keySet()) {
+            mayor = Math.max(mayor, color);
         }
-        if (actual == destino) {
-            return true;
+        int[][][] datos = new int[mayor + 1][][];
+        for (Camino camino : caminos.values()) {
+            List<Celda> lista = camino.getCeldas();
+            int[][] celdasCamino = new int[lista.size()][];
+            for (int i = 0; i < lista.size(); i++) {
+                celdasCamino[i] = new int[]{lista.get(i).getFila(), lista.get(i).getColumna()};
+            }
+            datos[camino.getColor()] = celdasCamino;
         }
-        visitadas[f][c] = true;
+        return datos;
+    }
 
-        int[][] direcciones = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-        for (int[] d : direcciones) {
-            int nf = f + d[0];
-            int nc = c + d[1];
-            if (dentro(nf, nc) && estaConectado(celdas[nf][nc], destino, color, visitadas)) {
-                return true;
+    public void restaurar(int[][][] datos, int fallos) {
+        reiniciar();
+        this.fallos = Math.max(0, fallos);
+        if (datos == null) {
+            return;
+        }
+        for (int color = 0; color < datos.length; color++) {
+            Camino camino = caminos.get(color);
+            if (camino == null || datos[color] == null || datos[color].length == 0) {
+                continue;
+            }
+            int[] inicio = datos[color][0];
+            if (!dentro(inicio[0], inicio[1]) || !celdas[inicio[0]][inicio[1]].esPunto()
+                    || celdas[inicio[0]][inicio[1]].getColorPunto() != color) {
+                continue;
+            }
+            camino.iniciar(celdas[inicio[0]][inicio[1]]);
+            for (int i = 1; i < datos[color].length; i++) {
+                int[] paso = datos[color][i];
+                if (!dentro(paso[0], paso[1]) || !moverRestaurado(camino, celdas[paso[0]][paso[1]])) {
+                    break;
+                }
             }
         }
-        return false;
+    }
+
+    private boolean moverRestaurado(Camino camino, Celda celda) {
+        if (celda.getColorCamino() != Celda.SIN_COLOR && celda.getColorCamino() != camino.getColor()) {
+            return false;
+        }
+        if (!permitePaso(camino.getUltima(), celda, camino.getColor())) {
+            return false;
+        }
+        return camino.extenderA(celda);
     }
 
     public void reiniciar() {
@@ -194,6 +247,10 @@ public class tablero implements Serializable {
         return tamano;
     }
 
+    public List<ElementoJuego> getElementos() {
+        return Collections.unmodifiableList(elementos);
+    }
+
     public Collection<Camino> getCaminos() {
         return caminos.values();
     }
@@ -214,4 +271,3 @@ public class tablero implements Serializable {
         return caminos.size();
     }
 }
-
