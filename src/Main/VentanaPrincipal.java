@@ -14,14 +14,18 @@ import componentes.RecursosImagenes;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import juego.Partida;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
 import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
 import pantallas.PantallaLogin;
 import pantallas.PantallaMenu;
+import pantallas.PantallaPartidas;
 import pantallas.PantallaRegistro;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
@@ -37,12 +41,14 @@ public class VentanaPrincipal extends JFrame {
     public static final String PANTALLA_PARTIDAS = "partidas";
     public static final String PANTALLA_CONFIGURACION = "configuracion";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
+    public static final String PANTALLA_MAPA = "mapa";
 
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
     private final GestorNavegacion navegacion;
     private final MensajeFlotante mensajes;
     private PantallaCarga carga;
+    private Partida partidaActual;
     private String idioma = Preferencias.ESPANOL;
 
     public VentanaPrincipal() {
@@ -77,6 +83,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaLogin(this));
         navegacion.registrar(new PantallaRegistro(this));
         navegacion.registrar(new PantallaMenu(this));
+        navegacion.registrar(new PantallaPartidas(this));
     }
 
     public void iniciar() {
@@ -104,9 +111,57 @@ public class VentanaPrincipal extends JFrame {
 
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
+        partidaActual = null;
         mensajes.limpiar();
         navegacion.irSinRegreso(PANTALLA_LOGIN);
         mostrarMensaje(texto("Sesión cerrada", "Signed out"), MensajeFlotante.Tipo.INFO);
+    }
+
+    private File getArchivoPartida(int numero) {
+        String usuario = gestorUsuarios.getUsuarioActual().getNombreUsuario();
+        return new File(gestorArchivos.getCarpetaPartidas(usuario), "partida" + numero + ".dat");
+    }
+
+    public Partida cargarPartida(int numero) throws IOException {
+        if (!gestorUsuarios.haySesion()) {
+            return null;
+        }
+        return gestorArchivos.leer(getArchivoPartida(numero), Partida.class);
+    }
+
+    public boolean guardarPartida(Partida partida) {
+        if (partida == null || !gestorUsuarios.haySesion()) {
+            return false;
+        }
+        try {
+            gestorArchivos.guardar(getArchivoPartida(partida.getNumero()), partida);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    public boolean borrarPartida(int numero) {
+        if (!gestorUsuarios.haySesion()) {
+            return false;
+        }
+        if (partidaActual != null && partidaActual.getNumero() == numero) {
+            partidaActual = null;
+        }
+        return gestorArchivos.borrar(getArchivoPartida(numero));
+    }
+
+    public void elegirPartida(Partida partida) {
+        partidaActual = partida;
+        if (navegacion.estaRegistrada(PANTALLA_MAPA)) {
+            navegacion.ir(PANTALLA_MAPA);
+        } else {
+            mostrarMensaje(texto("El mapa de mundos llega pronto", "The world map is coming soon"), MensajeFlotante.Tipo.INFO);
+        }
+    }
+
+    public Partida getPartidaActual() {
+        return partidaActual;
     }
 
     public void mostrarMensaje(String texto, MensajeFlotante.Tipo tipo) {
