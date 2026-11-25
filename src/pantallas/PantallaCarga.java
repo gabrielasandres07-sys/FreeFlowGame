@@ -15,6 +15,7 @@ import componentes.RecursosImagenes;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import javax.swing.Timer;
+import niveles.Universo;
 
 public class PantallaCarga extends Pantalla {
 
@@ -76,14 +77,8 @@ public class PantallaCarga extends Pantalla {
     }
 
     private String nombreMundo(int mundo) {
-        switch (mundo) {
-            case AnimacionBrujula.ACADEMIA:
-                return ventana.texto("la Academia", "the Academy");
-            case AnimacionBrujula.ESPACIO:
-                return ventana.texto("el Espacio", "Space");
-            default:
-                return "Narnia";
-        }
+        Universo[] mundos = Universo.values();
+        return mundo >= 0 && mundo < mundos.length ? mundos[mundo].getNombre() : Universo.NARNIA.getNombre();
     }
 
     private String mensaje() {

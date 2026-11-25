@@ -25,8 +25,8 @@ public class AnimacionBrujula {
     }
 
     public static final int NARNIA = 0;
-    public static final int ACADEMIA = 1;
-    public static final int ESPACIO = 2;
+    public static final int HOGWARTS = 1;
+    public static final int STAR_WARS = 2;
 
     private static final int FIN_ACELERAR = 3200;
     private static final int FIN_FRENAR = 4600;

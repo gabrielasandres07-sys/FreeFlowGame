@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import niveles.Universo;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
 import usuarios.Usuario;
@@ -40,8 +41,8 @@ public class PantallaAvatar extends Pantalla {
     public static final String NOMBRE = VentanaPrincipal.PANTALLA_AVATAR;
 
     private static final String[] NARNIA = {"aslan", "lucy", "edmund", "peter", "susan", "tumnus"};
-    private static final String[] ACADEMIA = {"harry", "hermione", "ron", "luna", "draco", "cho", "hagrid", "dumbledore"};
-    private static final String[] ESPACIO = {};
+    private static final String[] HOGWARTS = {"harry", "hermione", "ron", "luna", "draco", "cho", "hagrid", "dumbledore"};
+    private static final String[] STAR_WARS = {};
     private static final String PROPIO = VentanaPrincipal.AVATAR_PROPIO;
     private static final String SUBIR = "+subir";
     private static final int LADO_FOTO = 300;
@@ -173,9 +174,9 @@ public class PantallaAvatar extends Pantalla {
         }
         fotos.add(SUBIR);
         int y = agregarSeccion("Tu foto", "Your photo", fotos, SECCIONES_Y);
-        y = agregarSeccion("Narnia", "Narnia", NARNIA, y);
-        y = agregarSeccion("Academia", "Academy", ACADEMIA, y);
-        y = agregarSeccion("Espacio", "Space", ESPACIO, y);
+        y = agregarSeccion(Universo.NARNIA.getNombre(), Universo.NARNIA.getNombre(), NARNIA, y);
+        y = agregarSeccion(Universo.HOGWARTS.getNombre(), Universo.HOGWARTS.getNombre(), HOGWARTS, y);
+        y = agregarSeccion(Universo.STAR_WARS.getNombre(), Universo.STAR_WARS.getNombre(), STAR_WARS, y);
         finSecciones = y;
     }
 

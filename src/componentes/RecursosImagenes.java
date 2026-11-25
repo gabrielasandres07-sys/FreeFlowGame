@@ -121,12 +121,12 @@ public class RecursosImagenes {
                 abajo = new Color(232, 243, 251);
                 puntos = Color.WHITE;
                 break;
-            case "academia":
+            case "hogwarts":
                 arriba = new Color(26, 22, 80);
                 abajo = new Color(61, 42, 120);
                 puntos = new Color(255, 243, 201);
                 break;
-            case "espacio":
+            case "starwars":
                 arriba = new Color(5, 6, 26);
                 abajo = new Color(26, 22, 80);
                 puntos = Color.WHITE;

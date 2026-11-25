@@ -19,9 +19,8 @@ import java.io.File;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
-import juego.JuegoFlowFree;
 import juego.Partida;
-import juego.tablero;
+import niveles.GestorNiveles;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
 import pantallas.PantallaAvatar;
@@ -54,6 +53,7 @@ public class VentanaPrincipal extends JFrame {
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
     private final GestorNavegacion navegacion;
+    private final GestorNiveles gestorNiveles;
     private final MensajeFlotante mensajes;
     private PantallaCarga carga;
     private PantallaJuego pantallaJuego;
@@ -67,6 +67,7 @@ public class VentanaPrincipal extends JFrame {
         gestorArchivos = new GestorArchivos();
         gestorUsuarios = new GestorUsuarios(gestorArchivos);
         navegacion = new GestorNavegacion();
+        gestorNiveles = new GestorNiveles();
         mensajes = new MensajeFlotante();
 
         navegacion.getContenedor().setPreferredSize(new Dimension(ANCHO, ALTO));
@@ -177,16 +178,12 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public void jugarNivel(int nivel) {
-        if (partidaActual == null || !partidaActual.estaDesbloqueado(nivel)) {
+        if (partidaActual == null || !gestorNiveles.existe(nivel) || !partidaActual.estaDesbloqueado(nivel)) {
             mostrarMensaje(texto("Ese nivel todavía está bloqueado", "That level is still locked"), MensajeFlotante.Tipo.ERROR);
             return;
         }
-        pantallaJuego.prepararNivel(partidaActual, nivel, crearJuegoDePrueba(nivel));
+        pantallaJuego.prepararNivel(partidaActual, nivel, gestorNiveles.crearJuego(nivel));
         navegacion.ir(PANTALLA_JUEGO);
-    }
-
-    private JuegoFlowFree crearJuegoDePrueba(int nivel) {
-        return new JuegoFlowFree(new tablero(nivel + 4), 0, 0);
     }
 
     public Partida getPartidaActual() {
@@ -316,6 +313,10 @@ public class VentanaPrincipal extends JFrame {
 
     public GestorUsuarios getGestorUsuarios() {
         return gestorUsuarios;
+    }
+
+    public GestorNiveles getGestorNiveles() {
+        return gestorNiveles;
     }
 
     public GestorNavegacion getNavegacion() {

@@ -25,6 +25,7 @@ import juego.Juego;
 import juego.JuegoFlowFree;
 import juego.Partida;
 import juego.Puntaje;
+import niveles.Universo;
 import usuarios.Preferencias;
 import usuarios.Usuario;
 
@@ -253,16 +254,6 @@ public class PantallaJuego extends Pantalla {
         return (segundos / 60) + ":" + String.format("%02d", segundos % 60);
     }
 
-    private String getMundo() {
-        if (nivel <= 2) {
-            return "Narnia";
-        }
-        if (nivel <= 4) {
-            return ventana.texto("Academia", "Academy");
-        }
-        return ventana.texto("Espacio", "Space");
-    }
-
     private void dibujarAvatar(Graphics2D g, Usuario usuario, int x, int y) {
         Shape circulo = new Ellipse2D.Double(x, y, AVATAR_TAMANO, AVATAR_TAMANO);
         g.setColor(RecursosImagenes.MORADO);
@@ -309,7 +300,7 @@ public class PantallaJuego extends Pantalla {
         dibujarTitulo(g, ventana.texto("Nivel ", "Level ") + nivel, 100, 36f);
         g.setFont(RecursosImagenes.getFuenteSubtitulo(16f));
         g.setColor(RecursosImagenes.TEXTO_SUAVE);
-        dibujarTextoCentrado(g, getMundo() + "  ·  " + juego.getTablero().getTamano() + "x" + juego.getTablero().getTamano(), 126);
+        dibujarTextoCentrado(g, Universo.deNivel(nivel).getNombre() + "  ·  " + juego.getTablero().getTamano() + "x" + juego.getTablero().getTamano(), 126);
 
         g.setColor(new Color(20, 13, 44, 200));
         g.fillRoundRect(20, 144, ancho - 40, 92, 26, 26);
