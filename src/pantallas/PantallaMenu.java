@@ -14,8 +14,11 @@ import componentes.BotonImagen;
 import componentes.RecursosImagenes;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Graphics2D;
 import java.awt.Shape;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JOptionPane;
@@ -58,6 +61,30 @@ public class PantallaMenu extends Pantalla {
         botonCerrarSesion.addActionListener(e -> cerrarSesion());
         botonSalir.addActionListener(e -> ventana.salir());
         botonIdioma.addActionListener(e -> ventana.setIdioma(ventana.texto(Preferencias.INGLES, Preferencias.ESPANOL)));
+
+        MouseAdapter raton = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (estaSobreAvatar(e.getX(), e.getY())) {
+                    abrir(VentanaPrincipal.PANTALLA_AVATAR);
+                }
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                panel.setCursor(Cursor.getPredefinedCursor(estaSobreAvatar(e.getX(), e.getY())
+                        ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            }
+        };
+        panel.addMouseListener(raton);
+        panel.addMouseMotionListener(raton);
+    }
+
+    private boolean estaSobreAvatar(int x, int y) {
+        double radio = AVATAR_TAMANO / 2.0;
+        double dx = x - getAncho() / 2.0;
+        double dy = y - (AVATAR_Y + radio);
+        return dx * dx + dy * dy <= radio * radio;
     }
 
     @Override
@@ -95,9 +122,7 @@ public class PantallaMenu extends Pantalla {
         Shape circulo = new Ellipse2D.Double(x, y, AVATAR_TAMANO, AVATAR_TAMANO);
         g.setColor(RecursosImagenes.MORADO);
         g.fill(circulo);
-        BufferedImage avatar = Usuario.AVATAR_POR_DEFECTO.equals(usuario.getAvatar())
-                ? null
-                : RecursosImagenes.getAvatar(usuario.getAvatar());
+        BufferedImage avatar = ventana.getImagenAvatar(usuario);
         if (avatar != null) {
             Shape antes = g.getClip();
             g.clip(circulo);
@@ -113,6 +138,17 @@ public class PantallaMenu extends Pantalla {
         g.setStroke(new BasicStroke(4f));
         g.setColor(RecursosImagenes.DORADO);
         g.draw(circulo);
+        int insignia = 30;
+        int ix = x + AVATAR_TAMANO - insignia + 2;
+        int iy = y + AVATAR_TAMANO - insignia + 2;
+        g.setColor(RecursosImagenes.DORADO);
+        g.fillOval(ix, iy, insignia, insignia);
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(RecursosImagenes.MORADO_OSCURO);
+        g.drawOval(ix, iy, insignia, insignia);
+        g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(ix + 9, iy + insignia - 9, ix + insignia - 9, iy + 9);
+        g.drawLine(ix + 8, iy + insignia - 8, ix + 11, iy + insignia - 8);
     }
 
     @Override

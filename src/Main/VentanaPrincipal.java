@@ -14,6 +14,7 @@ import componentes.RecursosImagenes;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import javax.swing.JFrame;
@@ -21,6 +22,7 @@ import javax.swing.JOptionPane;
 import juego.Partida;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
+import pantallas.PantallaAvatar;
 import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
 import pantallas.PantallaLogin;
@@ -42,6 +44,8 @@ public class VentanaPrincipal extends JFrame {
     public static final String PANTALLA_CONFIGURACION = "configuracion";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_MAPA = "mapa";
+    public static final String PANTALLA_AVATAR = "avatar";
+    public static final String AVATAR_PROPIO = "propio";
 
     private final GestorArchivos gestorArchivos;
     private final GestorUsuarios gestorUsuarios;
@@ -49,6 +53,8 @@ public class VentanaPrincipal extends JFrame {
     private final MensajeFlotante mensajes;
     private PantallaCarga carga;
     private Partida partidaActual;
+    private BufferedImage fotoPropia;
+    private String duenoFoto;
     private String idioma = Preferencias.ESPANOL;
 
     public VentanaPrincipal() {
@@ -84,6 +90,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaRegistro(this));
         navegacion.registrar(new PantallaMenu(this));
         navegacion.registrar(new PantallaPartidas(this));
+        navegacion.registrar(new PantallaAvatar(this));
     }
 
     public void iniciar() {
@@ -112,6 +119,8 @@ public class VentanaPrincipal extends JFrame {
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
         partidaActual = null;
+        fotoPropia = null;
+        duenoFoto = null;
         mensajes.limpiar();
         navegacion.irSinRegreso(PANTALLA_LOGIN);
         mostrarMensaje(texto("Sesión cerrada", "Signed out"), MensajeFlotante.Tipo.INFO);
@@ -162,6 +171,47 @@ public class VentanaPrincipal extends JFrame {
 
     public Partida getPartidaActual() {
         return partidaActual;
+    }
+
+    public BufferedImage getFotoPropia(Usuario usuario) {
+        if (usuario == null) {
+            return null;
+        }
+        String nombre = usuario.getNombreUsuario();
+        if (!nombre.equals(duenoFoto)) {
+            duenoFoto = nombre;
+            try {
+                fotoPropia = gestorArchivos.leerImagen(gestorArchivos.getArchivoAvatar(nombre));
+            } catch (IOException e) {
+                fotoPropia = null;
+            }
+        }
+        return fotoPropia;
+    }
+
+    public BufferedImage getImagenAvatar(Usuario usuario) {
+        if (usuario == null || Usuario.AVATAR_POR_DEFECTO.equals(usuario.getAvatar())) {
+            return null;
+        }
+        if (AVATAR_PROPIO.equals(usuario.getAvatar())) {
+            return getFotoPropia(usuario);
+        }
+        return RecursosImagenes.getAvatar(usuario.getAvatar());
+    }
+
+    public boolean guardarFotoPropia(BufferedImage foto) {
+        if (foto == null || !gestorUsuarios.haySesion()) {
+            return false;
+        }
+        String nombre = gestorUsuarios.getUsuarioActual().getNombreUsuario();
+        try {
+            gestorArchivos.guardarImagen(gestorArchivos.getArchivoAvatar(nombre), foto);
+        } catch (IOException e) {
+            return false;
+        }
+        duenoFoto = nombre;
+        fotoPropia = foto;
+        return true;
     }
 
     public void mostrarMensaje(String texto, MensajeFlotante.Tipo tipo) {

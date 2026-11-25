@@ -9,6 +9,7 @@ package archivos;
  * @author USER
  */
 
+import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -22,12 +23,14 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import javax.imageio.ImageIO;
 
 public class GestorArchivos {
 
     public static final String CARPETA_USUARIOS = "usuarios";
     public static final String CARPETA_PARTIDAS = "partidas";
     public static final String EXTENSION_DANADO = ".danado";
+    public static final String ARCHIVO_AVATAR = "avatar.png";
 
     private final File raiz;
 
@@ -53,6 +56,10 @@ public class GestorArchivos {
 
     public File getCarpetaPartidas(String nombreUsuario) {
         return new File(getCarpetaUsuario(nombreUsuario), CARPETA_PARTIDAS);
+    }
+
+    public File getArchivoAvatar(String nombreUsuario) {
+        return new File(getCarpetaUsuario(nombreUsuario), ARCHIVO_AVATAR);
     }
 
     public synchronized boolean crearCarpetasUsuario(String nombreUsuario) {
@@ -90,6 +97,30 @@ public class GestorArchivos {
             throw new IOException("Archivo con datos incorrectos: " + archivo.getName());
         }
         return tipo.cast(leido);
+    }
+
+    public synchronized void guardarImagen(File archivo, BufferedImage imagen) throws IOException {
+        File carpeta = archivo.getAbsoluteFile().getParentFile();
+        if (!carpeta.isDirectory() && !carpeta.mkdirs()) {
+            throw new IOException("No se pudo crear la carpeta " + carpeta);
+        }
+        File temporal = new File(carpeta, archivo.getName() + ".tmp");
+        if (!ImageIO.write(imagen, "png", temporal)) {
+            temporal.delete();
+            throw new IOException("No se pudo escribir la imagen " + archivo.getName());
+        }
+        Files.move(temporal.toPath(), archivo.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    public synchronized BufferedImage leerImagen(File archivo) throws IOException {
+        if (!archivo.isFile()) {
+            return null;
+        }
+        BufferedImage imagen = ImageIO.read(archivo);
+        if (imagen == null) {
+            throw new IOException("El archivo no es una imagen: " + archivo.getName());
+        }
+        return imagen;
     }
 
     private void apartarDanado(File archivo) {
