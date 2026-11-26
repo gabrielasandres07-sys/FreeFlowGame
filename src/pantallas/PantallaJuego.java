@@ -91,6 +91,7 @@ public class PantallaJuego extends Pantalla {
         this.nivel = nivel;
         this.juego = juego;
         resultadoRegistrado = false;
+        setFondo(Universo.deNivel(nivel).getFondo());
         boolean continuar = partida.tieneProgreso() && partida.getNivelEnCurso() == nivel;
         if (continuar) {
             juego.continuar(partida.getCaminosEnCurso(), partida.getSegundosEnCurso(), partida.getFallosEnCurso());

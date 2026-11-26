@@ -29,7 +29,7 @@ public abstract class Pantalla {
 
     protected final VentanaPrincipal ventana;
     protected final JPanel panel;
-    private final String fondo;
+    private String fondo;
     private boolean activa;
 
     protected Pantalla(VentanaPrincipal ventana, String fondo) {
@@ -93,6 +93,13 @@ public abstract class Pantalla {
 
     protected int getAlto() {
         return panel.getHeight();
+    }
+
+    protected void setFondo(String fondo) {
+        if (fondo != null && !fondo.equals(this.fondo)) {
+            this.fondo = fondo;
+            panel.repaint();
+        }
     }
 
     protected void agregar(JComponent componente, int x, int y, int ancho, int alto) {
