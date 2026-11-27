@@ -159,8 +159,13 @@ public class tablero implements Serializable {
     }
 
     public boolean estaGanado() {
-        for (List<Celda> extremos : puntos.values()) {
+        for (Map.Entry<Integer, List<Celda>> par : puntos.entrySet()) {
+            List<Celda> extremos = par.getValue();
             if (extremos.size() != 2) {
+                return false;
+            }
+            boolean[][] visitadas = new boolean[tamano][tamano];
+            if (!estaConectado(extremos.get(0), extremos.get(1), par.getKey(), visitadas)) {
                 return false;
             }
         }
@@ -170,6 +175,28 @@ public class tablero implements Serializable {
             }
         }
         return getPorcentajeCompletado() == 100;
+    }
+
+    private boolean estaConectado(Celda actual, Celda destino, int color, boolean[][] visitadas) {
+        int f = actual.getFila();
+        int c = actual.getColumna();
+        if (visitadas[f][c] || actual.getColorCamino() != color) {
+            return false;
+        }
+        if (actual == destino) {
+            return true;
+        }
+        visitadas[f][c] = true;
+        int[][] direcciones = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (int[] d : direcciones) {
+            int nf = f + d[0];
+            int nc = c + d[1];
+            if (dentro(nf, nc) && permitePaso(actual, celdas[nf][nc], color)
+                    && estaConectado(celdas[nf][nc], destino, color, visitadas)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int[][][] exportarCaminos() {
