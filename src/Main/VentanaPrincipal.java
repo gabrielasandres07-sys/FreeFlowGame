@@ -21,6 +21,8 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import juego.Partida;
 import niveles.GestorNiveles;
+import niveles.NivelBase;
+import niveles.Universo;
 import pantallas.GestorNavegacion;
 import pantallas.Pantalla;
 import pantallas.PantallaAvatar;
@@ -28,6 +30,7 @@ import pantallas.PantallaCarga;
 import pantallas.PantallaInicio;
 import pantallas.PantallaJuego;
 import pantallas.PantallaLogin;
+import pantallas.PantallaMapa;
 import pantallas.PantallaMenu;
 import pantallas.PantallaPartidas;
 import pantallas.PantallaRegistro;
@@ -58,6 +61,7 @@ public class VentanaPrincipal extends JFrame {
     private PantallaCarga carga;
     private PantallaJuego pantallaJuego;
     private Partida partidaActual;
+    private Universo mundoActual;
     private BufferedImage fotoPropia;
     private String duenoFoto;
     private String idioma = Preferencias.ESPANOL;
@@ -96,6 +100,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaRegistro(this));
         navegacion.registrar(new PantallaMenu(this));
         navegacion.registrar(new PantallaPartidas(this));
+        navegacion.registrar(new PantallaMapa(this));
         navegacion.registrar(new PantallaAvatar(this));
         pantallaJuego = new PantallaJuego(this);
         navegacion.registrar(pantallaJuego);
@@ -127,6 +132,7 @@ public class VentanaPrincipal extends JFrame {
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
         partidaActual = null;
+        mundoActual = null;
         fotoPropia = null;
         duenoFoto = null;
         mensajes.limpiar();
@@ -170,6 +176,7 @@ public class VentanaPrincipal extends JFrame {
 
     public void elegirPartida(Partida partida) {
         partidaActual = partida;
+        mundoActual = null;
         if (navegacion.estaRegistrada(PANTALLA_MAPA)) {
             navegacion.ir(PANTALLA_MAPA);
         } else {
@@ -182,8 +189,17 @@ public class VentanaPrincipal extends JFrame {
             mostrarMensaje(texto("Ese nivel todavía está bloqueado", "That level is still locked"), MensajeFlotante.Tipo.ERROR);
             return;
         }
-        pantallaJuego.prepararNivel(partidaActual, nivel, gestorNiveles.crearJuego(nivel));
-        navegacion.ir(PANTALLA_JUEGO);
+        NivelBase datos = gestorNiveles.getNivel(nivel);
+        Universo destino = datos.getUniverso();
+        if (destino != mundoActual) {
+            Universo origen = mundoActual == null ? Universo.values()[Math.max(0, destino.getIndice() - 1)] : mundoActual;
+            mundoActual = destino;
+            viajar(origen.getIndice(), destino.getIndice(), PANTALLA_JUEGO, true);
+            pantallaJuego.prepararNivel(partidaActual, nivel, datos.crearJuego());
+        } else {
+            pantallaJuego.prepararNivel(partidaActual, nivel, datos.crearJuego());
+            navegacion.ir(PANTALLA_JUEGO);
+        }
     }
 
     public Partida getPartidaActual() {

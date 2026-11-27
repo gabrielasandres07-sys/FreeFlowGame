@@ -113,7 +113,7 @@ public class PantallaJuego extends Pantalla {
             ventana.mostrarMensaje(ventana.texto("Sigues donde lo dejaste", "Picking up where you left off"),
                     MensajeFlotante.Tipo.INFO);
         }
-        if (!revisarFin()) {
+        if (!revisarFin() && estaActiva()) {
             iniciarHilos();
         }
         actualizarTextos();
@@ -289,7 +289,8 @@ public class PantallaJuego extends Pantalla {
 
     private void salir() {
         if (!ventana.getNavegacion().regresar()) {
-            ventana.getNavegacion().irSinRegreso(VentanaPrincipal.PANTALLA_PARTIDAS);
+            ventana.getNavegacion().irSinRegreso(ventana.getNavegacion().estaRegistrada(VentanaPrincipal.PANTALLA_MAPA)
+                    ? VentanaPrincipal.PANTALLA_MAPA : VentanaPrincipal.PANTALLA_PARTIDAS);
         }
     }
 
