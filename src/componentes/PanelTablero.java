@@ -21,6 +21,8 @@ import java.awt.geom.Path2D;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.Timer;
+import hilos.ColaSincronizada;
+import hilos.Evento;
 import juego.Camino;
 import juego.Celda;
 import juego.ElementoJuego;
@@ -38,10 +40,10 @@ public class PanelTablero extends JComponent {
     private static final int DURACION_DESTELLO = 350;
 
     private JuegoFlowFree juego;
-    private Runnable alCambiar;
-    private int filaActual = -1;
-    private int columnaActual = -1;
-    private int fallosVistos;
+    private ColaSincronizada<Evento> cola;
+    private boolean arrastrando;
+    private int filaEnviada = -1;
+    private int columnaEnviada = -1;
     private long destelloHasta;
     private String titulo;
     private String detalle;
@@ -74,9 +76,7 @@ public class PanelTablero extends JComponent {
 
     public void setJuego(JuegoFlowFree juego) {
         this.juego = juego;
-        filaActual = -1;
-        columnaActual = -1;
-        fallosVistos = juego == null ? 0 : juego.getFallos();
+        arrastrando = false;
         destelloHasta = 0;
         quitarMensaje();
     }
@@ -85,8 +85,15 @@ public class PanelTablero extends JComponent {
         return juego;
     }
 
-    public void setAlCambiar(Runnable alCambiar) {
-        this.alCambiar = alCambiar;
+    public void setCola(ColaSincronizada<Evento> cola) {
+        this.cola = cola;
+        arrastrando = false;
+    }
+
+    public void marcarFallo() {
+        destelloHasta = System.currentTimeMillis() + DURACION_DESTELLO;
+        destello.restart();
+        repaint();
     }
 
     public void mostrarMensaje(String titulo, String detalle, int estrellas) {
@@ -128,81 +135,45 @@ public class PanelTablero extends JComponent {
         return juego.getTablero().dentro(fila, columna) ? new int[]{fila, columna} : null;
     }
 
+    private void enviar(Evento.Tipo tipo, int fila, int columna) {
+        if (cola != null) {
+            cola.encolar(new Evento(tipo, fila, columna));
+        }
+    }
+
     private void presionar(int x, int y) {
-        if (juego == null || !juego.estaJugando()) {
+        if (juego == null || cola == null || !juego.estaJugando()) {
             return;
         }
         int[] celda = celdaEn(x, y);
-        if (celda != null && juego.empezarTrazo(celda[0], celda[1])) {
-            filaActual = celda[0];
-            columnaActual = celda[1];
-            repaint();
+        if (celda == null) {
+            return;
         }
+        arrastrando = true;
+        filaEnviada = celda[0];
+        columnaEnviada = celda[1];
+        enviar(Evento.Tipo.EMPEZAR_TRAZO, filaEnviada, columnaEnviada);
     }
 
     private void arrastrar(int x, int y) {
-        if (juego == null || filaActual < 0) {
+        if (!arrastrando) {
             return;
         }
-        int[] destino = celdaEn(x, y);
-        if (destino == null) {
+        int[] celda = celdaEn(x, y);
+        if (celda == null || (celda[0] == filaEnviada && celda[1] == columnaEnviada)) {
             return;
         }
-        while (filaActual != destino[0] || columnaActual != destino[1]) {
-            int fila = filaActual;
-            int columna = columnaActual;
-            if (Math.abs(destino[0] - filaActual) >= Math.abs(destino[1] - columnaActual)) {
-                fila += Integer.signum(destino[0] - filaActual);
-            } else {
-                columna += Integer.signum(destino[1] - columnaActual);
-            }
-            juego.moverTrazo(fila, columna);
-            Celda ultima = juego.getTablero().getCaminoActivo() == null
-                    ? null : juego.getTablero().getCaminoActivo().getUltima();
-            if (ultima == null || ultima.getFila() != fila || ultima.getColumna() != columna) {
-                if (ultima != null) {
-                    filaActual = ultima.getFila();
-                    columnaActual = ultima.getColumna();
-                }
-                break;
-            }
-            filaActual = fila;
-            columnaActual = columna;
-        }
-        revisarFallos();
-        repaint();
+        filaEnviada = celda[0];
+        columnaEnviada = celda[1];
+        enviar(Evento.Tipo.MOVER_TRAZO, filaEnviada, columnaEnviada);
     }
 
     private void soltar() {
-        if (juego == null || filaActual < 0) {
+        if (!arrastrando) {
             return;
         }
-        filaActual = -1;
-        columnaActual = -1;
-        juego.terminarTrazo();
-        revisarFallos();
-        repaint();
-        if (alCambiar != null) {
-            alCambiar.run();
-        }
-    }
-
-    private void revisarFallos() {
-        int fallos = juego.getFallos();
-        if (fallos > fallosVistos) {
-            destelloHasta = System.currentTimeMillis() + DURACION_DESTELLO;
-            destello.restart();
-            fallosVistos = fallos;
-            if (!juego.estaJugando()) {
-                filaActual = -1;
-                columnaActual = -1;
-                juego.terminarTrazo();
-            }
-            if (alCambiar != null) {
-                alCambiar.run();
-            }
-        }
-        fallosVistos = fallos;
+        arrastrando = false;
+        enviar(Evento.Tipo.TERMINAR_TRAZO, Evento.SIN_CELDA, Evento.SIN_CELDA);
     }
 
     @Override
@@ -217,15 +188,16 @@ public class PanelTablero extends JComponent {
         g.setColor(fallo ? BORDE_FALLO : BORDE);
         g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 28, 28);
         if (juego != null) {
-            if (juego.getEstado() == Juego.Estado.PAUSADO) {
+            synchronized (juego) {
                 dibujarCuadricula(g);
-                dibujarCapa(g, "Pausa", null, -1);
-            } else {
-                dibujarCuadricula(g);
-                dibujarCaminos(g);
-                dibujarElementos(g);
-                if (titulo != null) {
-                    dibujarCapa(g, titulo, detalle, estrellas);
+                if (juego.getEstado() == Juego.Estado.PAUSADO) {
+                    dibujarCapa(g, "Pausa", null, -1);
+                } else {
+                    dibujarCaminos(g);
+                    dibujarElementos(g);
+                    if (titulo != null) {
+                        dibujarCapa(g, titulo, detalle, estrellas);
+                    }
                 }
             }
         }

@@ -14,13 +14,18 @@ import componentes.BotonImagen;
 import componentes.MensajeFlotante;
 import componentes.PanelTablero;
 import componentes.RecursosImagenes;
+import hilos.ColaSincronizada;
+import hilos.Evento;
+import hilos.HiloControlado;
+import hilos.HiloGuardado;
+import hilos.HiloLogica;
+import hilos.HiloTemporizador;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
-import javax.swing.Timer;
 import juego.Juego;
 import juego.JuegoFlowFree;
 import juego.Partida;
@@ -35,6 +40,8 @@ public class PantallaJuego extends Pantalla {
     private static final int TABLERO_Y = 322;
     private static final int TABLERO_LADO = 390;
     private static final int AVATAR_TAMANO = 64;
+    private static final long INTERVALO_GUARDADO = 15000;
+    private static final long ESPERA_HILOS = 500;
 
     private final PanelTablero panelTablero;
     private final BotonImagen botonPausa;
@@ -43,12 +50,15 @@ public class PantallaJuego extends Pantalla {
     private final BotonImagen botonReiniciar;
     private final BotonImagen botonSiguiente;
     private final BotonImagen botonSalir;
-    private final Timer reloj;
 
     private Partida partida;
     private JuegoFlowFree juego;
     private int nivel;
     private boolean resultadoRegistrado;
+    private ColaSincronizada<Evento> cola;
+    private HiloLogica hiloLogica;
+    private HiloTemporizador hiloTemporizador;
+    private HiloGuardado hiloGuardado;
 
     public PantallaJuego(VentanaPrincipal ventana) {
         super(ventana, "menu");
@@ -76,9 +86,6 @@ public class PantallaJuego extends Pantalla {
         botonReiniciar.addActionListener(e -> reiniciar());
         botonSiguiente.addActionListener(e -> ventana.jugarNivel(nivel + 1));
         botonSalir.addActionListener(e -> salir());
-        panelTablero.setAlCambiar(this::alMover);
-
-        reloj = new Timer(1000, e -> avanzarSegundo());
     }
 
     @Override
@@ -87,6 +94,7 @@ public class PantallaJuego extends Pantalla {
     }
 
     public void prepararNivel(Partida partida, int nivel, JuegoFlowFree juego) {
+        detenerHilos();
         this.partida = partida;
         this.nivel = nivel;
         this.juego = juego;
@@ -105,18 +113,22 @@ public class PantallaJuego extends Pantalla {
             ventana.mostrarMensaje(ventana.texto("Sigues donde lo dejaste", "Picking up where you left off"),
                     MensajeFlotante.Tipo.INFO);
         }
-        revisarFin();
+        if (!revisarFin()) {
+            iniciarHilos();
+        }
         actualizarTextos();
     }
 
     @Override
     protected void alMostrar() {
-        reloj.restart();
+        if (hiloLogica == null && juego != null && !juego.estaTerminado()) {
+            iniciarHilos();
+        }
     }
 
     @Override
     protected void alOcultar() {
-        reloj.stop();
+        detenerHilos();
         if (juego != null && !juego.estaTerminado()) {
             juego.pausar();
             guardarProgreso();
@@ -125,7 +137,84 @@ public class PantallaJuego extends Pantalla {
 
     @Override
     public void liberarRecursos() {
-        reloj.stop();
+        detenerHilos();
+    }
+
+    private void iniciarHilos() {
+        detenerHilos();
+        if (juego == null || juego.estaTerminado()) {
+            return;
+        }
+        final Partida partidaHilo = partida;
+        final int nivelHilo = nivel;
+        final JuegoFlowFree juegoHilo = juego;
+        cola = new ColaSincronizada<>();
+        hiloLogica = new HiloLogica(juegoHilo, cola, this::alProcesar);
+        hiloTemporizador = new HiloTemporizador(cola);
+        hiloGuardado = new HiloGuardado(() -> guardarEnSegundoPlano(partidaHilo, nivelHilo, juegoHilo), INTERVALO_GUARDADO);
+        panelTablero.setCola(cola);
+        hiloLogica.start();
+        hiloTemporizador.start();
+        hiloGuardado.start();
+        if (juego.getEstado() == Juego.Estado.PAUSADO) {
+            hiloTemporizador.pausar();
+            hiloGuardado.pausar();
+        }
+    }
+
+    private void detenerHilos() {
+        panelTablero.setCola(null);
+        if (cola != null) {
+            cola.cerrar();
+        }
+        detener(hiloTemporizador);
+        detener(hiloGuardado);
+        detener(hiloLogica);
+        cola = null;
+        hiloLogica = null;
+        hiloTemporizador = null;
+        hiloGuardado = null;
+    }
+
+    private void detener(HiloControlado hilo) {
+        if (hilo != null) {
+            hilo.detenerYEsperar(ESPERA_HILOS);
+        }
+    }
+
+    private void enviar(Evento.Tipo tipo) {
+        if (cola != null) {
+            cola.encolar(new Evento(tipo));
+        }
+    }
+
+    private void guardarEnSegundoPlano(Partida partidaHilo, int nivelHilo, JuegoFlowFree juegoHilo) {
+        int[][][] caminos;
+        int segundos;
+        int fallos;
+        synchronized (juegoHilo) {
+            if (juegoHilo.estaTerminado()) {
+                return;
+            }
+            caminos = juegoHilo.getCaminosGuardables();
+            segundos = juegoHilo.getSegundosTranscurridos();
+            fallos = juegoHilo.getFallos();
+        }
+        partidaHilo.guardarProgreso(nivelHilo, caminos, segundos, fallos);
+        ventana.guardarPartida(partidaHilo);
+    }
+
+    private void alProcesar(Evento evento, boolean huboFallo) {
+        if (huboFallo) {
+            panelTablero.marcarFallo();
+        }
+        if (revisarFin()) {
+            return;
+        }
+        if (evento.cambiaElTablero() && hiloGuardado != null) {
+            hiloGuardado.pedirGuardado();
+        }
+        actualizarTextos();
     }
 
     @Override
@@ -152,55 +241,49 @@ public class PantallaJuego extends Pantalla {
         repintar();
     }
 
-    private void avanzarSegundo() {
-        if (juego == null) {
-            return;
-        }
-        juego.avanzarSegundo();
-        revisarFin();
-        repintar();
-    }
-
-    private void alMover() {
-        if (revisarFin()) {
-            return;
-        }
-        guardarProgreso();
-        actualizarTextos();
-    }
-
     private void alternarPausa() {
         if (juego == null) {
             return;
         }
         if (juego.getEstado() == Juego.Estado.PAUSADO) {
-            juego.reanudar();
+            enviar(Evento.Tipo.REANUDAR);
+            reanudar(hiloTemporizador);
+            reanudar(hiloGuardado);
         } else {
-            juego.pausar();
-            guardarProgreso();
+            enviar(Evento.Tipo.PAUSAR);
+            pausar(hiloTemporizador);
+            pausar(hiloGuardado);
         }
-        actualizarTextos();
-        panelTablero.repaint();
+    }
+
+    private void pausar(HiloControlado hilo) {
+        if (hilo != null) {
+            hilo.pausar();
+        }
+    }
+
+    private void reanudar(HiloControlado hilo) {
+        if (hilo != null) {
+            hilo.reanudar();
+        }
     }
 
     private void deshacer() {
-        if (juego != null && juego.deshacer()) {
-            guardarProgreso();
-            actualizarTextos();
-            panelTablero.repaint();
-        }
+        enviar(Evento.Tipo.DESHACER);
     }
 
     private void reiniciar() {
         if (juego == null) {
             return;
         }
+        detenerHilos();
         partida.limpiarProgreso();
         partida.iniciarNivel(nivel);
         juego.reiniciar();
         resultadoRegistrado = false;
         panelTablero.setJuego(juego);
         ventana.guardarPartida(partida);
+        iniciarHilos();
         actualizarTextos();
     }
 
@@ -223,6 +306,7 @@ public class PantallaJuego extends Pantalla {
             return juego != null && juego.estaTerminado();
         }
         resultadoRegistrado = true;
+        detenerHilos();
         if (juego.getEstado() == Juego.Estado.GANADO) {
             Puntaje puntaje = juego.getPuntaje();
             partida.registrarVictoria(nivel, puntaje);
