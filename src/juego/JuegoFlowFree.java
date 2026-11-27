@@ -117,6 +117,35 @@ public class JuegoFlowFree extends Juego {
         return cambio;
     }
 
+    public synchronized boolean moverHacia(int fila, int columna) {
+        Camino activo = tablero.getCaminoActivo();
+        if (estado != Estado.JUGANDO || activo == null || activo.getUltima() == null || !tablero.dentro(fila, columna)) {
+            return false;
+        }
+        boolean cambio = false;
+        int f = activo.getUltima().getFila();
+        int c = activo.getUltima().getColumna();
+        while ((f != fila || c != columna) && estado == Estado.JUGANDO) {
+            int siguienteFila = f;
+            int siguienteColumna = c;
+            if (Math.abs(fila - f) >= Math.abs(columna - c)) {
+                siguienteFila += Integer.signum(fila - f);
+            } else {
+                siguienteColumna += Integer.signum(columna - c);
+            }
+            moverTrazo(siguienteFila, siguienteColumna);
+            Camino actual = tablero.getCaminoActivo();
+            Celda ultima = actual == null ? null : actual.getUltima();
+            if (ultima == null || ultima.getFila() != siguienteFila || ultima.getColumna() != siguienteColumna) {
+                break;
+            }
+            cambio = true;
+            f = siguienteFila;
+            c = siguienteColumna;
+        }
+        return cambio;
+    }
+
     public synchronized void terminarTrazo() {
         if (tablero.terminarTrazo() && trazoPendiente != null) {
             pilaDeshacer.push(trazoPendiente);
