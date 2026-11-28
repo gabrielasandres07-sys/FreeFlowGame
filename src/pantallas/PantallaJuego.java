@@ -14,6 +14,7 @@ import componentes.BotonImagen;
 import componentes.MensajeFlotante;
 import componentes.PanelTablero;
 import componentes.RecursosImagenes;
+import dialogos.DialogoPausa;
 import hilos.ColaSincronizada;
 import hilos.Evento;
 import hilos.HiloControlado;
@@ -80,7 +81,7 @@ public class PantallaJuego extends Pantalla {
         agregar(botonReiniciar, 225, 728, 185, 52);
         agregar(botonSalir, 115, 806, 200, 50);
 
-        botonPausa.addActionListener(e -> alternarPausa());
+        botonPausa.addActionListener(e -> abrirPausa());
         botonIdioma.addActionListener(e -> ventana.setIdioma(ventana.texto(Preferencias.INGLES, Preferencias.ESPANOL)));
         botonDeshacer.addActionListener(e -> deshacer());
         botonReiniciar.addActionListener(e -> reiniciar());
@@ -241,18 +242,26 @@ public class PantallaJuego extends Pantalla {
         repintar();
     }
 
-    private void alternarPausa() {
-        if (juego == null) {
+    private void abrirPausa() {
+        if (juego == null || juego.estaTerminado()) {
             return;
         }
-        if (juego.getEstado() == Juego.Estado.PAUSADO) {
-            enviar(Evento.Tipo.REANUDAR);
-            reanudar(hiloTemporizador);
-            reanudar(hiloGuardado);
-        } else {
-            enviar(Evento.Tipo.PAUSAR);
-            pausar(hiloTemporizador);
-            pausar(hiloGuardado);
+        enviar(Evento.Tipo.PAUSAR);
+        pausar(hiloTemporizador);
+        pausar(hiloGuardado);
+        DialogoPausa.Opcion opcion = new DialogoPausa(ventana).mostrar();
+        switch (opcion) {
+            case REINICIAR:
+                reiniciar();
+                break;
+            case SALIR:
+                salir();
+                break;
+            default:
+                enviar(Evento.Tipo.REANUDAR);
+                reanudar(hiloTemporizador);
+                reanudar(hiloGuardado);
+                break;
         }
     }
 
