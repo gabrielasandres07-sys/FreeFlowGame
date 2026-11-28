@@ -15,6 +15,7 @@ import componentes.MensajeFlotante;
 import componentes.PanelTablero;
 import componentes.RecursosImagenes;
 import dialogos.DialogoPausa;
+import dialogos.DialogoResultado;
 import hilos.ColaSincronizada;
 import hilos.Evento;
 import hilos.HiloControlado;
@@ -27,6 +28,7 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
+import javax.swing.SwingUtilities;
 import juego.Juego;
 import juego.JuegoFlowFree;
 import juego.Partida;
@@ -317,18 +319,51 @@ public class PantallaJuego extends Pantalla {
         }
         resultadoRegistrado = true;
         detenerHilos();
+        DialogoResultado dialogo;
         if (juego.getEstado() == Juego.Estado.GANADO) {
             Puntaje puntaje = juego.getPuntaje();
+            int recordAnterior = partida.getMejorPuntaje(nivel);
+            boolean haySiguiente = nivel < Partida.TOTAL_NIVELES;
+            boolean yaAbierto = !haySiguiente || partida.estaDesbloqueado(nivel + 1);
             partida.registrarVictoria(nivel, puntaje);
             ventana.mostrarMensaje(ventana.texto("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!"),
                     MensajeFlotante.Tipo.EXITO);
+            if (!yaAbierto) {
+                ventana.mostrarMensaje(ventana.texto("¡Nivel " + (nivel + 1) + " desbloqueado!", "Level " + (nivel + 1) + " unlocked!"),
+                        MensajeFlotante.Tipo.INFO);
+            }
+            boolean nuevoRecord = recordAnterior > 0 && puntaje.getPuntos() > recordAnterior;
+            dialogo = DialogoResultado.ganado(ventana, nivel, puntaje, juego.getMovimientos(), nuevoRecord,
+                    haySiguiente, partida.getEstrellasTotales(), partida.getPuntajeTotal());
         } else {
             partida.registrarDerrota(nivel);
             ventana.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"), MensajeFlotante.Tipo.ERROR);
+            boolean porTiempo = juego.getTiempoLimite() > 0 && juego.getSegundosRestantes() == 0;
+            dialogo = DialogoResultado.perdido(ventana, nivel, porTiempo, juego.getSegundosTranscurridos(),
+                    juego.getFallos(), juego.getMovimientos());
         }
         ventana.guardarPartida(partida);
         actualizarTextos();
+        SwingUtilities.invokeLater(() -> abrirResultado(dialogo));
         return true;
+    }
+
+    private void abrirResultado(DialogoResultado dialogo) {
+        if (!estaActiva()) {
+            dialogo.dispose();
+            return;
+        }
+        switch (dialogo.mostrar()) {
+            case SIGUIENTE:
+                ventana.jugarNivel(nivel + 1);
+                break;
+            case REPETIR:
+                reiniciar();
+                break;
+            default:
+                salir();
+                break;
+        }
     }
 
     private void mostrarResultado() {
