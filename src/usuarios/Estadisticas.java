@@ -10,10 +10,16 @@ package usuarios;
  */
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedList;
+import java.util.List;
 
 public class Estadisticas implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    public static final int MAXIMO_HISTORIAL = 30;
 
     private int nivelesJugados;
     private int victorias;
@@ -23,21 +29,46 @@ public class Estadisticas implements Serializable {
     private int estrellasTotales;
     private int nivelMaximo;
     private long segundosJugados;
+    private int nivelesGanados;
+    private LinkedList<RegistroHistorial> historial;
 
-    public synchronized void registrarVictoria(int nivel, int puntaje, int estrellas, int segundos) {
+    public synchronized void registrar(RegistroHistorial registro) {
+        if (registro == null) {
+            return;
+        }
         nivelesJugados++;
-        victorias++;
-        puntajeTotal += Math.max(0, puntaje);
-        mejorPuntaje = Math.max(mejorPuntaje, puntaje);
-        estrellasTotales += Math.max(0, estrellas);
-        nivelMaximo = Math.max(nivelMaximo, nivel);
-        segundosJugados += Math.max(0, segundos);
+        segundosJugados += registro.getSegundos();
+        if (registro.esVictoria()) {
+            victorias++;
+            puntajeTotal += registro.getPuntos();
+            mejorPuntaje = Math.max(mejorPuntaje, registro.getPuntos());
+            estrellasTotales += registro.getEstrellas();
+            nivelMaximo = Math.max(nivelMaximo, registro.getNivel());
+            if (registro.getNivel() > 0 && registro.getNivel() <= 31) {
+                nivelesGanados |= 1 << (registro.getNivel() - 1);
+            }
+        } else {
+            derrotas++;
+        }
+        if (historial == null) {
+            historial = new LinkedList<>();
+        }
+        historial.addFirst(registro);
+        while (historial.size() > MAXIMO_HISTORIAL) {
+            historial.removeLast();
+        }
     }
 
-    public synchronized void registrarDerrota(int segundos) {
-        nivelesJugados++;
-        derrotas++;
-        segundosJugados += Math.max(0, segundos);
+    public synchronized List<RegistroHistorial> getHistorial() {
+        return historial == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(historial));
+    }
+
+    public synchronized int getNivelesCompletados() {
+        return Integer.bitCount(nivelesGanados);
+    }
+
+    public synchronized int getTiempoPromedio() {
+        return nivelesJugados == 0 ? 0 : (int) (segundosJugados / nivelesJugados);
     }
 
     public synchronized int getPorcentajeVictorias() {
@@ -80,6 +111,7 @@ public class Estadisticas implements Serializable {
     public synchronized String toString() {
         return "Estadisticas[jugados=" + nivelesJugados + ", victorias=" + victorias + ", derrotas=" + derrotas
                 + ", puntajeTotal=" + puntajeTotal + ", mejor=" + mejorPuntaje + ", estrellas=" + estrellasTotales
-                + ", nivelMaximo=" + nivelMaximo + ", segundos=" + segundosJugados + "]";
+                + ", nivelMaximo=" + nivelMaximo + ", segundos=" + segundosJugados
+                + ", historial=" + (historial == null ? 0 : historial.size()) + "]";
     }
 }

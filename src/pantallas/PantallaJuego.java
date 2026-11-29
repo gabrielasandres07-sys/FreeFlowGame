@@ -36,6 +36,7 @@ import juego.Partida;
 import juego.Puntaje;
 import niveles.Universo;
 import usuarios.Preferencias;
+import usuarios.RegistroHistorial;
 import usuarios.Usuario;
 
 public class PantallaJuego extends Pantalla {
@@ -345,6 +346,8 @@ public class PantallaJuego extends Pantalla {
             boolean haySiguiente = nivel < Partida.TOTAL_NIVELES;
             boolean yaAbierto = !haySiguiente || partida.estaDesbloqueado(nivel + 1);
             partida.registrarVictoria(nivel, puntaje);
+            registrarHistorial(RegistroHistorial.victoria(nivel, partida.getNumero(), puntaje.getPuntos(),
+                    puntaje.getEstrellas(), puntaje.getSegundosUsados(), puntaje.getFallos(), juego.getMovimientos()));
             ventana.getGestorSonido().reproducir(Efecto.VICTORIA);
             ventana.mostrarMensaje(ventana.texto("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!"),
                     MensajeFlotante.Tipo.EXITO);
@@ -359,6 +362,8 @@ public class PantallaJuego extends Pantalla {
             partida.registrarDerrota(nivel);
             ventana.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"), MensajeFlotante.Tipo.ERROR);
             boolean porTiempo = juego.getTiempoLimite() > 0 && juego.getSegundosRestantes() == 0;
+            registrarHistorial(RegistroHistorial.derrota(nivel, partida.getNumero(), porTiempo,
+                    juego.getSegundosTranscurridos(), juego.getFallos(), juego.getMovimientos()));
             dialogo = DialogoResultado.perdido(ventana, nivel, porTiempo, juego.getSegundosTranscurridos(),
                     juego.getFallos(), juego.getMovimientos());
         }
@@ -366,6 +371,15 @@ public class PantallaJuego extends Pantalla {
         actualizarTextos();
         SwingUtilities.invokeLater(() -> abrirResultado(dialogo));
         return true;
+    }
+
+    private void registrarHistorial(RegistroHistorial registro) {
+        Usuario usuario = ventana.getGestorUsuarios().getUsuarioActual();
+        if (usuario == null) {
+            return;
+        }
+        usuario.getEstadisticas().registrar(registro);
+        ventana.getGestorUsuarios().guardarUsuarioActual();
     }
 
     private void abrirResultado(DialogoResultado dialogo) {
