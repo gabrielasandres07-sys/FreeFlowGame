@@ -87,9 +87,16 @@ public class DialogoPausa extends JDialog {
         botonSonido.addActionListener(e -> {
             silenciado = !silenciado;
             actualizarSonido();
+            aplicarAudio();
         });
-        barraMusica.addChangeListener(e -> fondo.repaint());
-        barraEfectos.addChangeListener(e -> fondo.repaint());
+        barraMusica.addChangeListener(e -> {
+            fondo.repaint();
+            aplicarAudio();
+        });
+        barraEfectos.addChangeListener(e -> {
+            fondo.repaint();
+            aplicarAudio();
+        });
         actualizarSonido();
 
         getRootPane().registerKeyboardAction(e -> elegir(Opcion.REANUDAR),
@@ -130,13 +137,21 @@ public class DialogoPausa extends JDialog {
         repaint();
     }
 
-    private void guardarAudio() {
+    private void aplicarAudio() {
         if (preferencias == null) {
             return;
         }
         preferencias.setVolumenMusica(barraMusica.getValue());
         preferencias.setVolumenEfectos(barraEfectos.getValue());
         preferencias.setSilenciado(silenciado);
+        ventana.getGestorSonido().actualizarVolumen();
+    }
+
+    private void guardarAudio() {
+        if (preferencias == null) {
+            return;
+        }
+        aplicarAudio();
         ventana.getGestorUsuarios().guardarUsuarioActual();
     }
 

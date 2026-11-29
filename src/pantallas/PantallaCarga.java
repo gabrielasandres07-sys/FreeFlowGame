@@ -52,6 +52,11 @@ public class PantallaCarga extends Pantalla {
     }
 
     @Override
+    protected boolean usaMusicaDeMenu() {
+        return false;
+    }
+
+    @Override
     protected void alMostrar() {
         brujula.iniciar(origen, destino);
         temporizador.start();

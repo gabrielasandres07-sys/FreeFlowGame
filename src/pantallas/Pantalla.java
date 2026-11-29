@@ -53,6 +53,9 @@ public abstract class Pantalla {
 
     public final void mostrar() {
         activa = true;
+        if (usaMusicaDeMenu()) {
+            ventana.getGestorSonido().reproducirMenu();
+        }
         actualizarTextos();
         alMostrar();
         panel.revalidate();
@@ -65,6 +68,10 @@ public abstract class Pantalla {
     }
 
     public void liberarRecursos() {
+    }
+
+    protected boolean usaMusicaDeMenu() {
+        return true;
     }
 
     protected void alMostrar() {

@@ -34,6 +34,8 @@ public class BotonImagen extends JButton {
     private static final Color DORADO_ABAJO = new Color(227, 165, 58);
     private static final Color FONDO_SECUNDARIO = new Color(20, 13, 44, 225);
 
+    private static Runnable sonidoClic;
+
     private final Estilo estilo;
     private Image imagen;
     private boolean encima;
@@ -45,6 +47,11 @@ public class BotonImagen extends JButton {
     public BotonImagen(String texto, Estilo estilo) {
         super(texto);
         this.estilo = estilo;
+        addActionListener(e -> {
+            if (sonidoClic != null) {
+                sonidoClic.run();
+            }
+        });
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
@@ -66,6 +73,10 @@ public class BotonImagen extends JButton {
                 repaint();
             }
         });
+    }
+
+    public static void setSonidoClic(Runnable sonido) {
+        sonidoClic = sonido;
     }
 
     public Estilo getEstilo() {

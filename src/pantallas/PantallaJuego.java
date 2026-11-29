@@ -10,6 +10,7 @@ package pantallas;
  */
 
 import Main.VentanaPrincipal;
+import audio.Efecto;
 import componentes.BotonImagen;
 import componentes.MensajeFlotante;
 import componentes.PanelTablero;
@@ -58,6 +59,7 @@ public class PantallaJuego extends Pantalla {
     private JuegoFlowFree juego;
     private int nivel;
     private boolean resultadoRegistrado;
+    private int caminosCompletos;
     private ColaSincronizada<Evento> cola;
     private HiloLogica hiloLogica;
     private HiloTemporizador hiloTemporizador;
@@ -111,7 +113,11 @@ public class PantallaJuego extends Pantalla {
             juego.iniciar();
         }
         panelTablero.setJuego(juego);
+        caminosCompletos = juego.getCaminosCompletos();
         ventana.guardarPartida(partida);
+        if (estaActiva()) {
+            ventana.getGestorSonido().reproducirNivel(nivel);
+        }
         if (continuar) {
             ventana.mostrarMensaje(ventana.texto("Sigues donde lo dejaste", "Picking up where you left off"),
                     MensajeFlotante.Tipo.INFO);
@@ -123,7 +129,13 @@ public class PantallaJuego extends Pantalla {
     }
 
     @Override
+    protected boolean usaMusicaDeMenu() {
+        return false;
+    }
+
+    @Override
     protected void alMostrar() {
+        ventana.getGestorSonido().reproducirNivel(nivel);
         if (hiloLogica == null && juego != null && !juego.estaTerminado()) {
             iniciarHilos();
         }
@@ -210,7 +222,13 @@ public class PantallaJuego extends Pantalla {
     private void alProcesar(Evento evento, boolean huboFallo) {
         if (huboFallo) {
             panelTablero.marcarFallo();
+            ventana.getGestorSonido().reproducir(Efecto.FALLO);
         }
+        int completos = juego.getCaminosCompletos();
+        if (completos > caminosCompletos && juego.getEstado() != Juego.Estado.GANADO) {
+            ventana.getGestorSonido().reproducir(Efecto.ACIERTO);
+        }
+        caminosCompletos = completos;
         if (revisarFin()) {
             return;
         }
@@ -292,6 +310,7 @@ public class PantallaJuego extends Pantalla {
         partida.iniciarNivel(nivel);
         juego.reiniciar();
         resultadoRegistrado = false;
+        caminosCompletos = 0;
         panelTablero.setJuego(juego);
         ventana.guardarPartida(partida);
         iniciarHilos();
@@ -326,6 +345,7 @@ public class PantallaJuego extends Pantalla {
             boolean haySiguiente = nivel < Partida.TOTAL_NIVELES;
             boolean yaAbierto = !haySiguiente || partida.estaDesbloqueado(nivel + 1);
             partida.registrarVictoria(nivel, puntaje);
+            ventana.getGestorSonido().reproducir(Efecto.VICTORIA);
             ventana.mostrarMensaje(ventana.texto("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!"),
                     MensajeFlotante.Tipo.EXITO);
             if (!yaAbierto) {

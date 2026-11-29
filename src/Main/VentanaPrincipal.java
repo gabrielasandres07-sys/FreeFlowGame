@@ -9,8 +9,12 @@ package Main;
  * @author USER
  */
 import archivos.GestorArchivos;
+import audio.Efecto;
+import audio.GestorSonido;
+import componentes.BotonImagen;
 import componentes.MensajeFlotante;
 import componentes.RecursosImagenes;
+import hilos.HiloAudio;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -58,6 +62,8 @@ public class VentanaPrincipal extends JFrame {
     private final GestorNavegacion navegacion;
     private final GestorNiveles gestorNiveles;
     private final MensajeFlotante mensajes;
+    private final GestorSonido gestorSonido;
+    private final HiloAudio hiloAudio;
     private PantallaCarga carga;
     private PantallaJuego pantallaJuego;
     private Partida partidaActual;
@@ -73,6 +79,9 @@ public class VentanaPrincipal extends JFrame {
         navegacion = new GestorNavegacion();
         gestorNiveles = new GestorNiveles();
         mensajes = new MensajeFlotante();
+        gestorSonido = new GestorSonido();
+        hiloAudio = new HiloAudio(gestorSonido);
+        BotonImagen.setSonidoClic(() -> gestorSonido.reproducir(Efecto.CLIC));
 
         navegacion.getContenedor().setPreferredSize(new Dimension(ANCHO, ALTO));
         setContentPane(navegacion.getContenedor());
@@ -107,6 +116,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public void iniciar() {
+        hiloAudio.start();
         setVisible(true);
         navegacion.irSinRegreso(PantallaInicio.NOMBRE);
     }
@@ -124,6 +134,7 @@ public class VentanaPrincipal extends JFrame {
 
     public void alIniciarSesion() {
         Usuario usuario = gestorUsuarios.getUsuarioActual();
+        gestorSonido.setPreferencias(usuario.getPreferencias());
         setIdioma(usuario.getPreferencias().getIdioma());
         navegacion.irSinRegreso(PANTALLA_MENU);
         mostrarMensaje(texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!", MensajeFlotante.Tipo.INFO);
@@ -131,6 +142,7 @@ public class VentanaPrincipal extends JFrame {
 
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
+        gestorSonido.setPreferencias(null);
         partidaActual = null;
         mundoActual = null;
         fotoPropia = null;
@@ -262,6 +274,8 @@ public class VentanaPrincipal extends JFrame {
 
     public void cerrar() {
         navegacion.liberarTodo();
+        hiloAudio.detenerYEsperar(500);
+        gestorSonido.detener();
         gestorUsuarios.cerrarSesion();
         RecursosImagenes.liberar();
         dispose();
@@ -329,6 +343,10 @@ public class VentanaPrincipal extends JFrame {
 
     public GestorUsuarios getGestorUsuarios() {
         return gestorUsuarios;
+    }
+
+    public GestorSonido getGestorSonido() {
+        return gestorSonido;
     }
 
     public GestorNiveles getGestorNiveles() {

@@ -270,6 +270,16 @@ public class JuegoFlowFree extends Juego {
         return tablero.getPorcentajeCompletado();
     }
 
+    public synchronized int getCaminosCompletos() {
+        int total = 0;
+        for (Camino camino : tablero.getCaminos()) {
+            if (camino.estaCompleto()) {
+                total++;
+            }
+        }
+        return total;
+    }
+
     public synchronized boolean puedeDeshacer() {
         return estado == Estado.JUGANDO && !pilaDeshacer.isEmpty();
     }
