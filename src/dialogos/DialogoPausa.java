@@ -10,6 +10,7 @@ package dialogos;
  */
 
 import Main.VentanaPrincipal;
+import componentes.BarraVolumen;
 import componentes.BotonImagen;
 import componentes.RecursosImagenes;
 import java.awt.BasicStroke;
@@ -26,7 +27,6 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.KeyStroke;
-import javax.swing.plaf.basic.BasicSliderUI;
 import usuarios.Preferencias;
 import usuarios.Usuario;
 
@@ -69,8 +69,8 @@ public class DialogoPausa extends JDialog {
         BotonImagen botonReiniciar = new BotonImagen(ventana.texto("Reiniciar nivel", "Restart level"), BotonImagen.Estilo.SECUNDARIO);
         BotonImagen botonSalir = new BotonImagen(ventana.texto("Guardar y salir al mapa", "Save and exit to map"), BotonImagen.Estilo.SECUNDARIO);
         botonSalir.setFont(RecursosImagenes.getFuenteSubtitulo(17f));
-        barraMusica = crearBarra(preferencias == null ? 70 : preferencias.getVolumenMusica());
-        barraEfectos = crearBarra(preferencias == null ? 80 : preferencias.getVolumenEfectos());
+        barraMusica = new BarraVolumen(preferencias == null ? 70 : preferencias.getVolumenMusica());
+        barraEfectos = new BarraVolumen(preferencias == null ? 80 : preferencias.getVolumenEfectos());
         botonSonido = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
         botonSonido.setFont(RecursosImagenes.getFuenteSubtitulo(16f));
 
@@ -153,46 +153,6 @@ public class DialogoPausa extends JDialog {
         }
         aplicarAudio();
         ventana.getGestorUsuarios().guardarUsuarioActual();
-    }
-
-    private JSlider crearBarra(int valor) {
-        JSlider barra = new JSlider(0, 100, valor);
-        barra.setOpaque(false);
-        barra.setFocusable(false);
-        barra.setUI(new BasicSliderUI(barra) {
-            @Override
-            public void paintTrack(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int y = trackRect.y + trackRect.height / 2 - 3;
-                g2.setColor(new Color(203, 187, 232, 60));
-                g2.fillRoundRect(trackRect.x, y, trackRect.width, 6, 6, 6);
-                int lleno = xPositionForValue(slider.getValue()) - trackRect.x;
-                g2.setColor(slider.isEnabled() ? RecursosImagenes.DORADO : new Color(203, 187, 232, 110));
-                g2.fillRoundRect(trackRect.x, y, lleno, 6, 6, 6);
-            }
-
-            @Override
-            public void paintThumb(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(slider.isEnabled() ? RecursosImagenes.DORADO_CLARO : RecursosImagenes.TEXTO_SUAVE);
-                g2.fillOval(thumbRect.x, thumbRect.y, thumbRect.width, thumbRect.height);
-                g2.setStroke(new BasicStroke(2f));
-                g2.setColor(RecursosImagenes.DORADO_OSCURO);
-                g2.drawOval(thumbRect.x + 1, thumbRect.y + 1, thumbRect.width - 2, thumbRect.height - 2);
-            }
-
-            @Override
-            public void paintFocus(Graphics g) {
-            }
-
-            @Override
-            protected Dimension getThumbSize() {
-                return new Dimension(18, 18);
-            }
-        });
-        return barra;
     }
 
     private void pintarFondo(Graphics2D g) {
