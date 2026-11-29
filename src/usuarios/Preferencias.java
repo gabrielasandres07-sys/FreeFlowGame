@@ -9,7 +9,6 @@ package usuarios;
  * @author USER
  */
 
-
 import java.io.Serializable;
 
 public class Preferencias implements Serializable {
@@ -23,6 +22,7 @@ public class Preferencias implements Serializable {
     private int volumenMusica = 70;
     private int volumenEfectos = 80;
     private boolean silenciado = false;
+    private boolean musicaApagada = false;
     private int pistaMenu = 0;
 
     public synchronized String getIdioma() {
@@ -59,6 +59,14 @@ public class Preferencias implements Serializable {
         this.silenciado = silenciado;
     }
 
+    public synchronized boolean isMusicaActiva() {
+        return !musicaApagada;
+    }
+
+    public synchronized void setMusicaActiva(boolean activa) {
+        musicaApagada = !activa;
+    }
+
     public synchronized int getPistaMenu() {
         return pistaMenu;
     }
@@ -76,6 +84,6 @@ public class Preferencias implements Serializable {
     @Override
     public synchronized String toString() {
         return "Preferencias[idioma=" + idioma + ", musica=" + volumenMusica + ", efectos=" + volumenEfectos
-                + ", silenciado=" + silenciado + ", pista=" + pistaMenu + "]";
+                + ", silenciado=" + silenciado + ", musica=" + !musicaApagada + ", pista=" + pistaMenu + "]";
     }
 }

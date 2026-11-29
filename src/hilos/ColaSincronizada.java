@@ -49,6 +49,22 @@ public class ColaSincronizada<T> {
         while (frente == null && !cerrada) {
             wait();
         }
+        return sacar();
+    }
+
+    public synchronized T desencolar(long milisegundos) throws InterruptedException {
+        long limite = System.currentTimeMillis() + milisegundos;
+        while (frente == null && !cerrada) {
+            long resta = limite - System.currentTimeMillis();
+            if (resta <= 0) {
+                return null;
+            }
+            wait(resta);
+        }
+        return sacar();
+    }
+
+    private T sacar() {
         if (frente == null) {
             return null;
         }
