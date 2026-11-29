@@ -28,12 +28,7 @@ import usuarios.Preferencias;
 
 public class GestorSonido {
 
-    private static final int FUNDIDO_SALIDA = 500;
-    private static final int FUNDIDO_ENTRADA = 700;
-
-    private enum Fase {
-        ESTABLE, SALIENDO, ENTRANDO
-    }
+    private static final double CRUCE = 2200;
 
     private final List<Pista> pistasMenu;
     private final List<Pista> pistasNivel;
@@ -41,10 +36,13 @@ public class GestorSonido {
     private final ColaSincronizada<Efecto> colaEfectos = new ColaSincronizada<>();
     private Preferencias preferencias = new Preferencias();
     private Clip musica;
+    private Clip saliente;
     private Pista pistaActual;
-    private Pista pistaSiguiente;
-    private double fundido;
-    private Fase fase = Fase.ESTABLE;
+    private Pista pistaPendiente;
+    private boolean hayPendiente;
+    private boolean cruzando;
+    private double progreso = 1;
+    private double nivelSaliente;
 
     public GestorSonido() {
         pistasMenu = Collections.unmodifiableList(Arrays.asList(
@@ -114,12 +112,12 @@ public class GestorSonido {
     }
 
     public synchronized void cambiarMusica(Pista pista) {
-        Pista destino = fase == Fase.SALIENDO ? pistaSiguiente : pistaActual;
+        Pista destino = hayPendiente ? pistaPendiente : pistaActual;
         if (pista == null ? destino == null : pista.equals(destino)) {
             return;
         }
-        pistaSiguiente = pista;
-        fase = Fase.SALIENDO;
+        pistaPendiente = pista;
+        hayPendiente = true;
     }
 
     public void reproducir(Efecto efecto) {
@@ -146,35 +144,45 @@ public class GestorSonido {
     }
 
     public synchronized void avanzar(long milisegundos) {
-        if (fase == Fase.SALIENDO) {
-            fundido -= (double) milisegundos / FUNDIDO_SALIDA;
-            if (musica == null || fundido <= 0) {
-                cerrarMusica();
-                pistaActual = pistaSiguiente;
-                pistaSiguiente = null;
-                fundido = 0;
-                if (pistaActual != null) {
-                    musica = cargar(pistaActual.getRuta());
-                    if (musica != null) {
-                        ponerVolumen(musica, 0);
-                        musica.loop(Clip.LOOP_CONTINUOUSLY);
-                    }
-                }
-                fase = Fase.ENTRANDO;
+        if (hayPendiente) {
+            hayPendiente = false;
+            Clip nueva = pistaPendiente == null ? null : cargar(pistaPendiente.getRuta());
+            if (nueva != null) {
+                ponerVolumen(nueva, 0);
+                nueva.loop(Clip.LOOP_CONTINUOUSLY);
             }
-        } else if (fase == Fase.ENTRANDO) {
-            fundido += (double) milisegundos / FUNDIDO_ENTRADA;
-            if (fundido >= 1) {
-                fundido = 1;
-                fase = Fase.ESTABLE;
+            cerrar(saliente);
+            nivelSaliente = musica == null ? 0 : entrada();
+            saliente = musica;
+            musica = nueva;
+            pistaActual = pistaPendiente;
+            pistaPendiente = null;
+            progreso = 0;
+            cruzando = true;
+        }
+        if (cruzando) {
+            progreso += milisegundos / CRUCE;
+            if (progreso >= 1) {
+                progreso = 1;
+                cruzando = false;
+                cerrar(saliente);
+                saliente = null;
             }
         }
         actualizarVolumen();
     }
 
+    private double entrada() {
+        return Math.sin(progreso * Math.PI / 2);
+    }
+
     public synchronized void actualizarVolumen() {
+        double volumen = getVolumenMusica();
         if (musica != null) {
-            ponerVolumen(musica, getVolumenMusica() * fundido);
+            ponerVolumen(musica, volumen * entrada());
+        }
+        if (saliente != null) {
+            ponerVolumen(saliente, volumen * nivelSaliente * Math.cos(progreso * Math.PI / 2));
         }
     }
 
@@ -194,25 +202,27 @@ public class GestorSonido {
         control.setValue(Math.max(control.getMinimum(), Math.min(control.getMaximum(), decibeles)));
     }
 
-    private void cerrarMusica() {
-        if (musica != null) {
-            musica.stop();
-            musica.close();
-            musica = null;
+    private void cerrar(Clip clip) {
+        if (clip != null) {
+            clip.stop();
+            clip.close();
         }
     }
 
     public synchronized void detener() {
         colaEfectos.cerrar();
-        cerrarMusica();
+        cerrar(musica);
+        cerrar(saliente);
+        musica = null;
+        saliente = null;
         for (Clip clip : efectos.values()) {
-            clip.stop();
-            clip.close();
+            cerrar(clip);
         }
         efectos.clear();
         pistaActual = null;
-        pistaSiguiente = null;
-        fase = Fase.ESTABLE;
+        pistaPendiente = null;
+        hayPendiente = false;
+        cruzando = false;
     }
 
     public synchronized Preferencias getPreferencias() {
@@ -228,7 +238,7 @@ public class GestorSonido {
     }
 
     public synchronized boolean estaEnTransicion() {
-        return fase != Fase.ESTABLE;
+        return hayPendiente || cruzando;
     }
 
     public synchronized boolean tieneEfecto(Efecto efecto) {
