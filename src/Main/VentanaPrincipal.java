@@ -9,6 +9,7 @@ package Main;
  * @author USER
  */
 import archivos.GestorArchivos;
+import archivos.GestorRanking;
 import audio.Efecto;
 import audio.GestorSonido;
 import componentes.BotonImagen;
@@ -59,6 +60,7 @@ public class VentanaPrincipal extends JFrame {
     public static final String AVATAR_PROPIO = "propio";
 
     private final GestorArchivos gestorArchivos;
+    private final GestorRanking gestorRanking;
     private final GestorUsuarios gestorUsuarios;
     private final GestorNavegacion navegacion;
     private final GestorNiveles gestorNiveles;
@@ -76,6 +78,7 @@ public class VentanaPrincipal extends JFrame {
     public VentanaPrincipal() {
         super("FreeFlow");
         gestorArchivos = new GestorArchivos();
+        gestorRanking = new GestorRanking(gestorArchivos);
         gestorUsuarios = new GestorUsuarios(gestorArchivos);
         navegacion = new GestorNavegacion();
         gestorNiveles = new GestorNiveles();
@@ -341,6 +344,10 @@ public class VentanaPrincipal extends JFrame {
 
     public GestorArchivos getGestorArchivos() {
         return gestorArchivos;
+    }
+
+    public GestorRanking getGestorRanking() {
+        return gestorRanking;
     }
 
     public GestorUsuarios getGestorUsuarios() {
