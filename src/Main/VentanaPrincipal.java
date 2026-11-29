@@ -33,6 +33,7 @@ import pantallas.Pantalla;
 import pantallas.PantallaAvatar;
 import pantallas.PantallaCarga;
 import pantallas.PantallaConfiguracion;
+import pantallas.PantallaEstadisticas;
 import pantallas.PantallaInicio;
 import pantallas.PantallaJuego;
 import pantallas.PantallaLogin;
@@ -116,6 +117,7 @@ public class VentanaPrincipal extends JFrame {
         navegacion.registrar(new PantallaMapa(this));
         navegacion.registrar(new PantallaAvatar(this));
         navegacion.registrar(new PantallaConfiguracion(this));
+        navegacion.registrar(new PantallaEstadisticas(this));
         pantallaJuego = new PantallaJuego(this);
         navegacion.registrar(pantallaJuego);
     }
