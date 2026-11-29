@@ -19,5 +19,10 @@ public class Nivel1 extends NivelBase {
 
     @Override
     protected void colocarElementos(tablero t) {
+        ponerPareja(t, 0, 0, 0, 4, 1);
+        ponerPareja(t, 1, 1, 2, 4, 2);
+        ponerPareja(t, 2, 0, 2, 3, 1);
+        ponerPareja(t, 3, 1, 4, 4, 3);
+        ponerPareja(t, 4, 0, 4, 3, 3);
     }
 }
