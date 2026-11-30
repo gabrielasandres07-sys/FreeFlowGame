@@ -75,6 +75,7 @@ public class VentanaPrincipal extends JFrame {
     private BufferedImage fotoPropia;
     private String duenoFoto;
     private String idioma = Preferencias.ESPANOL;
+    private boolean idiomaElegidoSinSesion;
 
     public VentanaPrincipal() {
         super("FreeFlow");
@@ -142,6 +143,11 @@ public class VentanaPrincipal extends JFrame {
     public void alIniciarSesion() {
         Usuario usuario = gestorUsuarios.getUsuarioActual();
         gestorSonido.setPreferencias(usuario.getPreferencias());
+        if (idiomaElegidoSinSesion) {
+            usuario.getPreferencias().setIdioma(idioma);
+            gestorUsuarios.guardarUsuarioActual();
+        }
+        idiomaElegidoSinSesion = false;
         setIdioma(usuario.getPreferencias().getIdioma());
         navegacion.irSinRegreso(PANTALLA_MENU);
         mostrarMensaje(texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!", MensajeFlotante.Tipo.INFO);
@@ -150,6 +156,7 @@ public class VentanaPrincipal extends JFrame {
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
         gestorSonido.setPreferencias(null);
+        idiomaElegidoSinSesion = false;
         partidaActual = null;
         mundoActual = null;
         fotoPropia = null;
@@ -302,6 +309,8 @@ public class VentanaPrincipal extends JFrame {
             this.idioma = idioma;
             if (gestorUsuarios.haySesion()) {
                 gestorUsuarios.getUsuarioActual().getPreferencias().setIdioma(idioma);
+            } else {
+                idiomaElegidoSinSesion = true;
             }
             Pantalla actual = navegacion.getActual();
             if (actual != null) {
