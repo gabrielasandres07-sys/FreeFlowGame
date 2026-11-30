@@ -127,7 +127,8 @@ public abstract class Pantalla {
         campo.setOpaque(false);
         campo.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
         campo.setForeground(RecursosImagenes.TEXTO);
-        campo.setCaretColor(RecursosImagenes.DORADO);
+        campo.setCaretColor(RecursosImagenes.DORADO_CLARO);
+        campo.putClientProperty("caretWidth", 3);
         campo.setFont(RecursosImagenes.getFuenteTexto(17f));
         campo.addFocusListener(new FocusAdapter() {
             @Override

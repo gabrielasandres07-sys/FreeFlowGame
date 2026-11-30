@@ -19,6 +19,8 @@ import java.awt.RenderingHints;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -42,7 +44,8 @@ public class CampoContrasena extends JPanel {
         campo.setOpaque(false);
         campo.setBorder(null);
         campo.setForeground(RecursosImagenes.TEXTO);
-        campo.setCaretColor(RecursosImagenes.DORADO);
+        campo.setCaretColor(RecursosImagenes.DORADO_CLARO);
+        campo.putClientProperty("caretWidth", 3);
         campo.setFont(RecursosImagenes.getFuenteTexto(17f));
         campo.setEchoChar(OCULTO);
         campo.addFocusListener(new FocusAdapter() {
@@ -71,6 +74,14 @@ public class CampoContrasena extends JPanel {
         botonOjo.setOpaque(false);
         botonOjo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         botonOjo.addActionListener(e -> setContrasenaVisible(!contrasenaVisible));
+
+        setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                campo.requestFocusInWindow();
+            }
+        });
 
         add(campo, BorderLayout.CENTER);
         add(botonOjo, BorderLayout.EAST);
