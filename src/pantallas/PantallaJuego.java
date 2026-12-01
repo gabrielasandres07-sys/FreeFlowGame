@@ -25,7 +25,9 @@ import hilos.HiloLogica;
 import hilos.HiloTemporizador;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
@@ -52,15 +54,13 @@ public class PantallaJuego extends Pantalla {
     private final BotonImagen botonPausa;
     private final BotonImagen botonIdioma;
     private final BotonImagen botonDeshacer;
-    private final BotonImagen botonReiniciar;
-    private final BotonImagen botonSiguiente;
-    private final BotonImagen botonSalir;
 
     private Partida partida;
     private JuegoFlowFree juego;
     private int nivel;
     private boolean resultadoRegistrado;
     private int caminosCompletos;
+    private DialogoResultado dialogoPendiente;
     private ColaSincronizada<Evento> cola;
     private HiloLogica hiloLogica;
     private HiloTemporizador hiloTemporizador;
@@ -69,29 +69,26 @@ public class PantallaJuego extends Pantalla {
     public PantallaJuego(VentanaPrincipal ventana) {
         super(ventana, "menu");
         panelTablero = new PanelTablero();
-        botonPausa = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonPausa = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                dibujarSimboloPausa((Graphics2D) g, getWidth(), getHeight());
+            }
+        };
         botonIdioma = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
         botonDeshacer = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
-        botonReiniciar = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
-        botonSiguiente = new BotonImagen("", BotonImagen.Estilo.PRINCIPAL);
-        botonSalir = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
-        botonPausa.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
         botonIdioma.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        botonDeshacer.setFont(RecursosImagenes.getFuenteSubtitulo(18f));
 
-        agregar(botonPausa, 16, 48, 100, 40);
-        agregar(botonIdioma, 344, 48, 70, 40);
+        agregar(botonPausa, 16, 48, 56, 44);
+        agregar(botonIdioma, 344, 48, 70, 44);
         agregar(panelTablero, 20, TABLERO_Y, TABLERO_LADO, TABLERO_LADO);
-        agregar(botonDeshacer, 20, 728, 185, 52);
-        agregar(botonSiguiente, 20, 728, 185, 52);
-        agregar(botonReiniciar, 225, 728, 185, 52);
-        agregar(botonSalir, 115, 806, 200, 50);
+        agregar(botonDeshacer, 105, 740, 220, 56);
 
         botonPausa.addActionListener(e -> abrirPausa());
         botonIdioma.addActionListener(e -> ventana.setIdioma(ventana.texto(Preferencias.INGLES, Preferencias.ESPANOL)));
         botonDeshacer.addActionListener(e -> deshacer());
-        botonReiniciar.addActionListener(e -> reiniciar());
-        botonSiguiente.addActionListener(e -> ventana.jugarNivel(nivel + 1));
-        botonSalir.addActionListener(e -> salir());
     }
 
     @Override
@@ -105,6 +102,7 @@ public class PantallaJuego extends Pantalla {
         this.nivel = nivel;
         this.juego = juego;
         resultadoRegistrado = false;
+        dialogoPendiente = null;
         setFondo(Universo.deNivel(nivel).getFondo());
         boolean continuar = partida.tieneProgreso() && partida.getNivelEnCurso() == nivel;
         if (continuar) {
@@ -139,6 +137,11 @@ public class PantallaJuego extends Pantalla {
         ventana.getGestorSonido().reproducirNivel(nivel);
         if (hiloLogica == null && juego != null && !juego.estaTerminado()) {
             iniciarHilos();
+        }
+        if (dialogoPendiente != null) {
+            DialogoResultado dialogo = dialogoPendiente;
+            dialogoPendiente = null;
+            SwingUtilities.invokeLater(() -> abrirResultado(dialogo));
         }
     }
 
@@ -242,21 +245,12 @@ public class PantallaJuego extends Pantalla {
     @Override
     public void actualizarTextos() {
         boolean terminado = juego != null && juego.estaTerminado();
-        boolean gano = juego != null && juego.getEstado() == Juego.Estado.GANADO;
-        boolean pausado = juego != null && juego.getEstado() == Juego.Estado.PAUSADO;
-        botonPausa.setText(pausado ? ventana.texto("Seguir", "Resume") : ventana.texto("Pausa", "Pause"));
+        botonPausa.setToolTipText(ventana.texto("Pausa", "Pause"));
         botonPausa.setVisible(!terminado);
         botonIdioma.setText(ventana.texto("EN", "ES"));
         botonDeshacer.setText(ventana.texto("Deshacer", "Undo"));
         botonDeshacer.setVisible(!terminado);
         botonDeshacer.setEnabled(juego != null && juego.puedeDeshacer());
-        botonSiguiente.setText(ventana.texto("Siguiente nivel", "Next level"));
-        botonSiguiente.setVisible(gano && nivel < Partida.TOTAL_NIVELES);
-        botonReiniciar.setText(terminado
-                ? (gano ? ventana.texto("Jugar otra vez", "Play again") : ventana.texto("Reintentar", "Try again"))
-                : ventana.texto("Reiniciar", "Restart"));
-        botonReiniciar.setEnabled(!pausado);
-        botonSalir.setText(ventana.texto("Salir del nivel", "Leave level"));
         if (terminado) {
             mostrarResultado();
         }
@@ -384,7 +378,7 @@ public class PantallaJuego extends Pantalla {
 
     private void abrirResultado(DialogoResultado dialogo) {
         if (!estaActiva()) {
-            dialogo.dispose();
+            dialogoPendiente = dialogo;
             return;
         }
         switch (dialogo.mostrar()) {
@@ -412,6 +406,31 @@ public class PantallaJuego extends Pantalla {
                     porTiempo ? ventana.texto("Se acabó el tiempo", "Time is up")
                             : ventana.texto("Llegaste al límite de fallos", "You reached the mistake limit"), -1);
         }
+    }
+
+    private int getPuntajeEnVivo() {
+        if (juego.getPuntaje() != null) {
+            return juego.getPuntaje().getPuntos();
+        }
+        if (juego.getEstado() == Juego.Estado.PERDIDO) {
+            return 0;
+        }
+        return new Puntaje(juego.getSegundosTranscurridos(), juego.getTiempoLimite(), juego.getFallos(),
+                juego.getMovimientos(), juego.getTablero().getCantidadColores()).getPuntos();
+    }
+
+    private void dibujarSimboloPausa(Graphics2D g, int ancho, int alto) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(RecursosImagenes.DORADO_CLARO);
+        int barraAncho = 6;
+        int barraAlto = 18;
+        int separacion = 6;
+        int x = (ancho - barraAncho * 2 - separacion) / 2;
+        int y = (alto - barraAlto) / 2;
+        g2.fillRoundRect(x, y, barraAncho, barraAlto, 3, 3);
+        g2.fillRoundRect(x + barraAncho + separacion, y, barraAncho, barraAlto, 3, 3);
+        g2.dispose();
     }
 
     private String formatearTiempo(int segundos) {
@@ -501,6 +520,6 @@ public class PantallaJuego extends Pantalla {
         dibujarDato(g, 154, ventana.texto("Fallos", "Mistakes"),
                 conFallos ? juego.getFallos() + "/" + juego.getFallosMaximos() : String.valueOf(juego.getFallos()),
                 conFallos && juego.getFallos() >= juego.getFallosMaximos() - 1);
-        dibujarDato(g, 288, ventana.texto("Movimientos", "Moves"), String.valueOf(juego.getMovimientos()), false);
+        dibujarDato(g, 288, ventana.texto("Puntaje", "Score"), String.valueOf(getPuntajeEnVivo()), false);
     }
 }
