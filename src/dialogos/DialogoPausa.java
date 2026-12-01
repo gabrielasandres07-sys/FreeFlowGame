@@ -46,6 +46,7 @@ public class DialogoPausa extends JDialog {
     private final JSlider barraEfectos;
     private final BotonImagen botonSonido;
     private boolean silenciado;
+    private boolean sonidoCambiado;
     private Opcion opcion = Opcion.REANUDAR;
 
     public DialogoPausa(VentanaPrincipal ventana) {
@@ -53,7 +54,7 @@ public class DialogoPausa extends JDialog {
         this.ventana = ventana;
         Usuario usuario = ventana.getGestorUsuarios().getUsuarioActual();
         preferencias = usuario == null ? null : usuario.getPreferencias();
-        silenciado = preferencias != null && preferencias.estaSilenciado();
+        silenciado = preferencias != null && (preferencias.estaSilenciado() || !preferencias.isMusicaActiva());
         setUndecorated(true);
 
         JPanel fondo = new JPanel(null) {
@@ -86,6 +87,7 @@ public class DialogoPausa extends JDialog {
         botonSalir.addActionListener(e -> elegir(Opcion.SALIR));
         botonSonido.addActionListener(e -> {
             silenciado = !silenciado;
+            sonidoCambiado = true;
             actualizarSonido();
             aplicarAudio();
         });
@@ -143,7 +145,12 @@ public class DialogoPausa extends JDialog {
         }
         preferencias.setVolumenMusica(barraMusica.getValue());
         preferencias.setVolumenEfectos(barraEfectos.getValue());
-        preferencias.setSilenciado(silenciado);
+        if (sonidoCambiado) {
+            preferencias.setSilenciado(silenciado);
+            if (!silenciado) {
+                preferencias.setMusicaActiva(true);
+            }
+        }
         ventana.getGestorSonido().actualizarVolumen();
     }
 
