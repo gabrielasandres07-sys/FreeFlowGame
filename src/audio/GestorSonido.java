@@ -28,7 +28,9 @@ import usuarios.Preferencias;
 
 public class GestorSonido {
 
-    private static final double CRUCE = 2200;
+    private static final double CRUCE = 1100;
+    private static final double FIN_SALIDA = 0.5;
+    private static final double INICIO_ENTRADA = 0.4;
 
     private final List<Pista> pistasMenu;
     private final List<Pista> pistasNivel;
@@ -41,6 +43,7 @@ public class GestorSonido {
     private Pista pistaPendiente;
     private boolean hayPendiente;
     private boolean cruzando;
+    private boolean musicaIniciada = true;
     private double progreso = 1;
     private double nivelSaliente;
 
@@ -149,19 +152,34 @@ public class GestorSonido {
             Clip nueva = pistaPendiente == null ? null : cargar(pistaPendiente.getRuta());
             if (nueva != null) {
                 ponerVolumen(nueva, 0);
-                nueva.loop(Clip.LOOP_CONTINUOUSLY);
             }
-            cerrar(saliente);
-            nivelSaliente = musica == null ? 0 : entrada();
-            saliente = musica;
+            if (musicaIniciada) {
+                cerrar(saliente);
+                nivelSaliente = musica == null ? 0 : entrada();
+                saliente = musica;
+                musicaIniciada = false;
+                progreso = saliente == null ? INICIO_ENTRADA : 0;
+                cruzando = true;
+            } else {
+                cerrar(musica);
+            }
             musica = nueva;
             pistaActual = pistaPendiente;
             pistaPendiente = null;
-            progreso = 0;
-            cruzando = true;
         }
         if (cruzando) {
             progreso += milisegundos / CRUCE;
+            if (!musicaIniciada && progreso >= INICIO_ENTRADA) {
+                musicaIniciada = true;
+                if (musica != null) {
+                    musica.setFramePosition(0);
+                    musica.loop(Clip.LOOP_CONTINUOUSLY);
+                }
+            }
+            if (saliente != null && progreso >= FIN_SALIDA) {
+                cerrar(saliente);
+                saliente = null;
+            }
             if (progreso >= 1) {
                 progreso = 1;
                 cruzando = false;
@@ -172,8 +190,17 @@ public class GestorSonido {
         actualizarVolumen();
     }
 
+    private double suave(double t) {
+        double x = Math.max(0, Math.min(1, t));
+        return x * x * (3 - 2 * x);
+    }
+
     private double entrada() {
-        return Math.sin(progreso * Math.PI / 2);
+        return suave((progreso - INICIO_ENTRADA) / (1 - INICIO_ENTRADA));
+    }
+
+    private double salida() {
+        return 1 - suave(progreso / FIN_SALIDA);
     }
 
     public synchronized void actualizarVolumen() {
@@ -182,7 +209,7 @@ public class GestorSonido {
             ponerVolumen(musica, volumen * entrada());
         }
         if (saliente != null) {
-            ponerVolumen(saliente, volumen * nivelSaliente * Math.cos(progreso * Math.PI / 2));
+            ponerVolumen(saliente, volumen * nivelSaliente * salida());
         }
     }
 
@@ -223,6 +250,7 @@ public class GestorSonido {
         pistaPendiente = null;
         hayPendiente = false;
         cruzando = false;
+        musicaIniciada = true;
     }
 
     public synchronized Preferencias getPreferencias() {
