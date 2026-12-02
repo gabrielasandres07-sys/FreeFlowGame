@@ -25,11 +25,13 @@ import hilos.HiloLogica;
 import hilos.HiloTemporizador;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import javax.swing.SwingUtilities;
 import juego.Juego;
@@ -211,6 +213,7 @@ public class PantallaJuego extends Pantalla {
         int[][][] caminos;
         int segundos;
         int fallos;
+        int vidas;
         synchronized (juegoHilo) {
             if (juegoHilo.estaTerminado()) {
                 return;
@@ -218,8 +221,9 @@ public class PantallaJuego extends Pantalla {
             caminos = juegoHilo.getCaminosGuardables();
             segundos = juegoHilo.getSegundosTranscurridos();
             fallos = juegoHilo.getFallos();
+            vidas = juegoHilo.getVidasRestantes();
         }
-        partidaHilo.guardarProgreso(nivelHilo, caminos, segundos, fallos);
+        partidaHilo.guardarProgreso(nivelHilo, caminos, segundos, fallos, vidas);
         ventana.guardarPartida(partidaHilo);
     }
 
@@ -323,7 +327,8 @@ public class PantallaJuego extends Pantalla {
         if (partida == null || juego == null || juego.estaTerminado()) {
             return;
         }
-        partida.guardarProgreso(nivel, juego.getCaminosGuardables(), juego.getSegundosTranscurridos(), juego.getFallos());
+        partida.guardarProgreso(nivel, juego.getCaminosGuardables(), juego.getSegundosTranscurridos(), juego.getFallos(),
+                juego.getVidasRestantes());
         ventana.guardarPartida(partida);
     }
 
@@ -404,7 +409,7 @@ public class PantallaJuego extends Pantalla {
             boolean porTiempo = juego.getTiempoLimite() > 0 && juego.getSegundosRestantes() == 0;
             panelTablero.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"),
                     porTiempo ? ventana.texto("Se acabó el tiempo", "Time is up")
-                            : ventana.texto("Llegaste al límite de fallos", "You reached the mistake limit"), -1);
+                            : ventana.texto("Te quedaste sin vidas", "You ran out of lives"), -1);
         }
     }
 
@@ -457,6 +462,54 @@ public class PantallaJuego extends Pantalla {
         g.setStroke(new BasicStroke(3f));
         g.setColor(RecursosImagenes.DORADO);
         g.draw(circulo);
+    }
+
+    private void dibujarVidas(Graphics2D g, int x) {
+        int y = 248;
+        int vidas = juego.getVidasRestantes();
+        boolean alerta = juego.tieneVidas() && vidas <= 1;
+        g.setColor(new Color(20, 13, 44, 200));
+        g.fillRoundRect(x, y, 122, 60, 22, 22);
+        g.setStroke(new BasicStroke(1.5f));
+        g.setColor(alerta ? RecursosImagenes.ERROR : new Color(201, 151, 63, 150));
+        g.drawRoundRect(x, y, 122, 60, 22, 22);
+        int fallos = juego.getFallos();
+        String titulo = ventana.texto("Vidas", "Lives") + " · " + fallos
+                + (fallos == 1 ? ventana.texto(" fallo", " mistake") : ventana.texto(" fallos", " mistakes"));
+        g.setFont(RecursosImagenes.getFuenteTexto(12f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        g.drawString(titulo, x + (122 - g.getFontMetrics().stringWidth(titulo)) / 2, y + 22);
+        if (!juego.tieneVidas()) {
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+            g.setColor(RecursosImagenes.DORADO_CLARO);
+            String infinito = "∞";
+            g.drawString(infinito, x + (122 - g.getFontMetrics().stringWidth(infinito)) / 2, y + 51);
+            return;
+        }
+        int maximas = juego.getVidasMaximas();
+        int tamano = 18;
+        int separacion = 6;
+        int inicio = x + (122 - (maximas * tamano + (maximas - 1) * separacion)) / 2;
+        for (int i = 0; i < maximas; i++) {
+            Shape corazon = crearCorazon(inicio + i * (tamano + separacion) + tamano / 2.0, y + 40, tamano / 2.0);
+            if (i < vidas) {
+                g.setColor(RecursosImagenes.ERROR);
+                g.fill(corazon);
+            } else {
+                g.setStroke(new BasicStroke(1.5f));
+                g.setColor(new Color(203, 187, 232, 110));
+                g.draw(corazon);
+            }
+        }
+    }
+
+    private Shape crearCorazon(double cx, double cy, double r) {
+        Path2D.Double corazon = new Path2D.Double();
+        corazon.moveTo(cx, cy + r);
+        corazon.curveTo(cx - r * 1.9, cy - r * 0.1, cx - r * 0.8, cy - r * 1.4, cx, cy - r * 0.45);
+        corazon.curveTo(cx + r * 0.8, cy - r * 1.4, cx + r * 1.9, cy - r * 0.1, cx, cy + r);
+        corazon.closePath();
+        return corazon;
     }
 
     private void dibujarDato(Graphics2D g, int x, String titulo, String valor, boolean alerta) {
@@ -530,10 +583,7 @@ public class PantallaJuego extends Pantalla {
         int segundos = conLimite ? juego.getSegundosRestantes() : juego.getSegundosTranscurridos();
         dibujarDato(g, 20, conLimite ? ventana.texto("Te quedan", "Time left") : ventana.texto("Tiempo", "Time"),
                 formatearTiempo(segundos), conLimite && segundos <= 15);
-        boolean conFallos = juego.getFallosMaximos() > 0;
-        dibujarDato(g, 154, ventana.texto("Fallos", "Mistakes"),
-                conFallos ? juego.getFallos() + "/" + juego.getFallosMaximos() : String.valueOf(juego.getFallos()),
-                conFallos && juego.getFallos() >= juego.getFallosMaximos() - 1);
+        dibujarVidas(g, 154);
         dibujarDato(g, 288, ventana.texto("Puntaje", "Score"), String.valueOf(getPuntajeEnVivo()), false);
     }
 }

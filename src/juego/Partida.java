@@ -17,6 +17,7 @@ public class Partida implements Serializable {
     public static final int TOTAL_NIVELES = 5;
     public static final int SIN_NIVEL = 0;
     public static final int SIN_TIEMPO = -1;
+    public static final int VIDAS_SIN_LIMITE = -1;
 
     private final int numero;
     private String nombre;
@@ -34,6 +35,7 @@ public class Partida implements Serializable {
     private int[][][] caminosEnCurso;
     private int segundosEnCurso;
     private int fallosEnCurso;
+    private int vidasEnCurso = VIDAS_SIN_LIMITE;
 
     public Partida(int numero, String nombre) {
         if (numero < 1) {
@@ -100,12 +102,13 @@ public class Partida implements Serializable {
         tocar();
     }
 
-    public synchronized void guardarProgreso(int nivel, int[][][] caminos, int segundos, int fallos) {
+    public synchronized void guardarProgreso(int nivel, int[][][] caminos, int segundos, int fallos, int vidas) {
         indice(nivel);
         nivelEnCurso = nivel;
         caminosEnCurso = copiar(caminos);
         segundosEnCurso = Math.max(0, segundos);
         fallosEnCurso = Math.max(0, fallos);
+        vidasEnCurso = vidas < 0 ? VIDAS_SIN_LIMITE : vidas;
         tocar();
     }
 
@@ -114,6 +117,7 @@ public class Partida implements Serializable {
         caminosEnCurso = null;
         segundosEnCurso = 0;
         fallosEnCurso = 0;
+        vidasEnCurso = VIDAS_SIN_LIMITE;
     }
 
     private static int[][][] copiar(int[][][] original) {
@@ -222,6 +226,10 @@ public class Partida implements Serializable {
 
     public synchronized int getFallosEnCurso() {
         return fallosEnCurso;
+    }
+
+    public synchronized int getVidasEnCurso() {
+        return vidasEnCurso;
     }
 
     public int getNumero() {

@@ -262,6 +262,18 @@ public class JuegoFlowFree extends Juego {
         return tablero.getFallos();
     }
 
+    public boolean tieneVidas() {
+        return fallosMaximos > 0;
+    }
+
+    public int getVidasMaximas() {
+        return fallosMaximos;
+    }
+
+    public synchronized int getVidasRestantes() {
+        return fallosMaximos > 0 ? Math.max(0, fallosMaximos - tablero.getFallos()) : Partida.VIDAS_SIN_LIMITE;
+    }
+
     public synchronized int getMovimientos() {
         return tablero.getMovimientos();
     }

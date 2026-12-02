@@ -160,7 +160,7 @@ public class DialogoResultado extends JDialog {
             return ventana.texto("El siguiente nivel ya está abierto", "The next level is now open");
         }
         return porTiempo ? ventana.texto("Se acabó el tiempo", "Time is up")
-                : ventana.texto("Llegaste al límite de fallos", "You reached the mistake limit");
+                : ventana.texto("Te quedaste sin vidas", "You ran out of lives");
     }
 
     private void pintarFondo(Graphics2D g) {
