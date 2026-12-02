@@ -501,7 +501,14 @@ public class PantallaJuego extends Pantalla {
         if (partida != null) {
             g.setFont(RecursosImagenes.getFuenteTexto(14f));
             g.setColor(RecursosImagenes.TEXTO_SUAVE);
-            g.drawString(partida.getNombre(), 112, 206);
+            String nombrePartida = partida.getNombre();
+            if (g.getFontMetrics().stringWidth(nombrePartida) > 120) {
+                while (nombrePartida.length() > 1 && g.getFontMetrics().stringWidth(nombrePartida + "…") > 120) {
+                    nombrePartida = nombrePartida.substring(0, nombrePartida.length() - 1);
+                }
+                nombrePartida = nombrePartida + "…";
+            }
+            g.drawString(nombrePartida, 112, 206);
         }
         int porcentaje = juego.getPorcentajeCompletado();
         g.setColor(new Color(203, 187, 232, 50));
@@ -510,7 +517,14 @@ public class PantallaJuego extends Pantalla {
         g.fillRoundRect(112, 216, (ancho - 112 - 36) * porcentaje / 100, 8, 8, 8);
         g.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
         String textoPorcentaje = porcentaje + "%";
-        g.drawString(textoPorcentaje, ancho - 36 - g.getFontMetrics().stringWidth(textoPorcentaje), 206);
+        int xPorcentaje = ancho - 36 - g.getFontMetrics().stringWidth(textoPorcentaje);
+        g.drawString(textoPorcentaje, xPorcentaje, 206);
+        int movimientos = juego.getMovimientos();
+        String textoMovimientos = movimientos + (movimientos == 1
+                ? ventana.texto(" movimiento", " move") : ventana.texto(" movimientos", " moves")) + "  ·  ";
+        g.setFont(RecursosImagenes.getFuenteTexto(14f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        g.drawString(textoMovimientos, xPorcentaje - g.getFontMetrics().stringWidth(textoMovimientos), 206);
 
         boolean conLimite = juego.getTiempoLimite() > 0;
         int segundos = conLimite ? juego.getSegundosRestantes() : juego.getSegundosTranscurridos();
