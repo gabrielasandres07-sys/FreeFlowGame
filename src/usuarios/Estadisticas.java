@@ -12,7 +12,6 @@ package usuarios;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.List;
 
 public class Estadisticas implements Serializable {
@@ -20,6 +19,18 @@ public class Estadisticas implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public static final int MAXIMO_HISTORIAL = 30;
+
+    private static class Nodo implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        private final RegistroHistorial registro;
+        private Nodo siguiente;
+
+        Nodo(RegistroHistorial registro) {
+            this.registro = registro;
+        }
+    }
 
     private int nivelesJugados;
     private int victorias;
@@ -30,7 +41,8 @@ public class Estadisticas implements Serializable {
     private int nivelMaximo;
     private long segundosJugados;
     private int nivelesGanados;
-    private LinkedList<RegistroHistorial> historial;
+    private Nodo primero;
+    private int cantidadHistorial;
 
     public synchronized void registrar(RegistroHistorial registro) {
         if (registro == null) {
@@ -50,17 +62,39 @@ public class Estadisticas implements Serializable {
         } else {
             derrotas++;
         }
-        if (historial == null) {
-            historial = new LinkedList<>();
+        agregarAlInicio(registro);
+        recortarHistorial();
+    }
+
+    private void agregarAlInicio(RegistroHistorial registro) {
+        Nodo nuevo = new Nodo(registro);
+        nuevo.siguiente = primero;
+        primero = nuevo;
+        cantidadHistorial++;
+    }
+
+    private void recortarHistorial() {
+        if (cantidadHistorial <= MAXIMO_HISTORIAL) {
+            return;
         }
-        historial.addFirst(registro);
-        while (historial.size() > MAXIMO_HISTORIAL) {
-            historial.removeLast();
+        Nodo actual = primero;
+        for (int i = 1; i < MAXIMO_HISTORIAL; i++) {
+            actual = actual.siguiente;
         }
+        actual.siguiente = null;
+        cantidadHistorial = MAXIMO_HISTORIAL;
     }
 
     public synchronized List<RegistroHistorial> getHistorial() {
-        return historial == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(historial));
+        List<RegistroHistorial> lista = new ArrayList<>();
+        for (Nodo actual = primero; actual != null; actual = actual.siguiente) {
+            lista.add(actual.registro);
+        }
+        return Collections.unmodifiableList(lista);
+    }
+
+    public synchronized int getCantidadHistorial() {
+        return cantidadHistorial;
     }
 
     public synchronized int getNivelesCompletados() {
@@ -112,6 +146,6 @@ public class Estadisticas implements Serializable {
         return "Estadisticas[jugados=" + nivelesJugados + ", victorias=" + victorias + ", derrotas=" + derrotas
                 + ", puntajeTotal=" + puntajeTotal + ", mejor=" + mejorPuntaje + ", estrellas=" + estrellasTotales
                 + ", nivelMaximo=" + nivelMaximo + ", segundos=" + segundosJugados
-                + ", historial=" + (historial == null ? 0 : historial.size()) + "]";
+                + ", historial=" + cantidadHistorial + "]";
     }
 }
