@@ -15,7 +15,10 @@ import java.io.IOException;
 
 public class GestorUsuarios {
 
-    public static final String ARCHIVO_USUARIO = "usuario.dat";
+    public static final String ARCHIVO_PERFIL = "perfil.dat";
+    public static final String ARCHIVO_PREFERENCIAS = "preferencias.dat";
+    public static final String ARCHIVO_ESTADISTICAS = "estadisticas.dat";
+    public static final String ARCHIVO_ANTIGUO = "usuario.dat";
     public static final int LONGITUD_MAXIMA_USUARIO = 20;
 
     public enum Resultado {
@@ -88,7 +91,7 @@ public class GestorUsuarios {
             return Resultado.ERROR_GUARDADO;
         }
         try {
-            archivos.guardar(archivoDe(nombreUsuario), nuevo);
+            guardarTodo(nuevo);
         } catch (IOException e) {
             archivos.borrarRecursivo(archivos.getCarpetaUsuario(nombreUsuario));
             return Resultado.ERROR_GUARDADO;
@@ -109,7 +112,7 @@ public class GestorUsuarios {
         }
         Usuario usuario;
         try {
-            usuario = archivos.leer(archivoDe(nombre), Usuario.class);
+            usuario = leerPerfil(nombre);
         } catch (IOException e) {
             return Resultado.ARCHIVO_DANADO;
         }
@@ -119,6 +122,7 @@ public class GestorUsuarios {
         if (!usuario.verificarContrasena(contrasena)) {
             return Resultado.CONTRASENA_INCORRECTA;
         }
+        cargarDatos(usuario);
         usuario.registrarAcceso();
         usuarioActual = usuario;
         guardarUsuarioActual();
@@ -169,7 +173,7 @@ public class GestorUsuarios {
             return false;
         }
         try {
-            archivos.guardar(archivoDe(usuarioActual.getNombreUsuario()), usuarioActual);
+            guardarTodo(usuarioActual);
             return true;
         } catch (IOException e) {
             return false;
@@ -189,7 +193,42 @@ public class GestorUsuarios {
         return usuarioActual;
     }
 
-    private File archivoDe(String nombreUsuario) {
-        return new File(archivos.getCarpetaUsuario(nombreUsuario), ARCHIVO_USUARIO);
+    private File archivoDe(String nombreUsuario, String archivo) {
+        return new File(archivos.getCarpetaUsuario(nombreUsuario), archivo);
+    }
+
+    private void guardarTodo(Usuario usuario) throws IOException {
+        String nombre = usuario.getNombreUsuario();
+        archivos.guardar(archivoDe(nombre, ARCHIVO_PERFIL), usuario);
+        archivos.guardar(archivoDe(nombre, ARCHIVO_PREFERENCIAS), usuario.getPreferencias());
+        archivos.guardar(archivoDe(nombre, ARCHIVO_ESTADISTICAS), usuario.getEstadisticas());
+    }
+
+    private Usuario leerPerfil(String nombre) throws IOException {
+        Usuario usuario = archivos.leer(archivoDe(nombre, ARCHIVO_PERFIL), Usuario.class);
+        if (usuario != null) {
+            return usuario;
+        }
+        File antiguo = archivoDe(nombre, ARCHIVO_ANTIGUO);
+        usuario = archivos.leer(antiguo, Usuario.class);
+        if (usuario != null) {
+            guardarTodo(usuario);
+            archivos.borrar(antiguo);
+        }
+        return usuario;
+    }
+
+    private void cargarDatos(Usuario usuario) {
+        String nombre = usuario.getNombreUsuario();
+        try {
+            usuario.setPreferencias(archivos.leer(archivoDe(nombre, ARCHIVO_PREFERENCIAS), Preferencias.class));
+        } catch (IOException e) {
+            usuario.setPreferencias(null);
+        }
+        try {
+            usuario.setEstadisticas(archivos.leer(archivoDe(nombre, ARCHIVO_ESTADISTICAS), Estadisticas.class));
+        } catch (IOException e) {
+            usuario.setEstadisticas(null);
+        }
     }
 }

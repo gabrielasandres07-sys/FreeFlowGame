@@ -29,8 +29,8 @@ public class Usuario implements Serializable {
     private String avatar = AVATAR_POR_DEFECTO;
     private final long fechaRegistro;
     private long ultimoAcceso;
-    private final Preferencias preferencias = new Preferencias();
-    private final Estadisticas estadisticas = new Estadisticas();
+    private transient Preferencias preferencias = new Preferencias();
+    private transient Estadisticas estadisticas = new Estadisticas();
 
     public Usuario(String nombreUsuario, String nombreCompleto, String contrasena) {
         this.nombreUsuario = nombreUsuario;
@@ -106,12 +106,26 @@ public class Usuario implements Serializable {
         return ultimoAcceso;
     }
 
-    public Preferencias getPreferencias() {
+    public synchronized Preferencias getPreferencias() {
+        if (preferencias == null) {
+            preferencias = new Preferencias();
+        }
         return preferencias;
     }
 
-    public Estadisticas getEstadisticas() {
+    public synchronized Estadisticas getEstadisticas() {
+        if (estadisticas == null) {
+            estadisticas = new Estadisticas();
+        }
         return estadisticas;
+    }
+
+    synchronized void setPreferencias(Preferencias preferencias) {
+        this.preferencias = preferencias == null ? new Preferencias() : preferencias;
+    }
+
+    synchronized void setEstadisticas(Estadisticas estadisticas) {
+        this.estadisticas = estadisticas == null ? new Estadisticas() : estadisticas;
     }
 
     @Override

@@ -30,6 +30,7 @@ public class GestorArchivos {
     public static final String CARPETA_USUARIOS = "usuarios";
     public static final String CARPETA_PARTIDAS = "partidas";
     public static final String EXTENSION_DANADO = ".danado";
+    public static final String EXTENSION_RESPALDO = ".bak";
     public static final String ARCHIVO_AVATAR = "avatar.png";
 
     private final File raiz;
@@ -77,23 +78,47 @@ public class GestorArchivos {
                 new BufferedOutputStream(new FileOutputStream(temporal)))) {
             salida.writeObject(objeto);
         }
+        if (archivo.isFile()) {
+            Files.copy(archivo.toPath(), getRespaldo(archivo).toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
         Files.move(temporal.toPath(), archivo.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
+    public File getRespaldo(File archivo) {
+        return new File(archivo.getPath() + EXTENSION_RESPALDO);
+    }
+
     public synchronized <T> T leer(File archivo, Class<T> tipo) throws IOException {
+        File respaldo = getRespaldo(archivo);
         if (!archivo.isFile()) {
-            return null;
+            return respaldo.isFile() ? recuperar(archivo, respaldo, tipo) : null;
         }
+        try {
+            return leerDirecto(archivo, tipo);
+        } catch (IOException e) {
+            apartarDanado(archivo);
+            if (respaldo.isFile()) {
+                return recuperar(archivo, respaldo, tipo);
+            }
+            throw e;
+        }
+    }
+
+    private <T> T recuperar(File archivo, File respaldo, Class<T> tipo) throws IOException {
+        T recuperado = leerDirecto(respaldo, tipo);
+        Files.copy(respaldo.toPath(), archivo.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return recuperado;
+    }
+
+    private <T> T leerDirecto(File archivo, Class<T> tipo) throws IOException {
         Object leido;
         try (FileInputStream archivoEntrada = new FileInputStream(archivo);
                 ObjectInputStream entrada = new ObjectInputStream(new BufferedInputStream(archivoEntrada))) {
             leido = entrada.readObject();
         } catch (IOException | ClassNotFoundException e) {
-            apartarDanado(archivo);
             throw new IOException("Archivo dañado: " + archivo.getName(), e);
         }
         if (!tipo.isInstance(leido)) {
-            apartarDanado(archivo);
             throw new IOException("Archivo con datos incorrectos: " + archivo.getName());
         }
         return tipo.cast(leido);
@@ -137,6 +162,10 @@ public class GestorArchivos {
     }
 
     public synchronized boolean borrar(File archivo) {
+        File respaldo = getRespaldo(archivo);
+        if (respaldo.exists()) {
+            respaldo.delete();
+        }
         return !archivo.exists() || archivo.delete();
     }
 

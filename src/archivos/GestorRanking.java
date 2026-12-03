@@ -147,7 +147,7 @@ public class GestorRanking {
         }
         String nombre = archivo.getName();
         try {
-            if (nombre.equals(GestorUsuarios.ARCHIVO_USUARIO)) {
+            if (nombre.equals(GestorUsuarios.ARCHIVO_PERFIL) || nombre.equals(GestorUsuarios.ARCHIVO_ANTIGUO)) {
                 Usuario usuario = archivos.leer(archivo, Usuario.class);
                 if (usuario != null) {
                     entrada.nombreCompleto = usuario.getNombreCompleto();
