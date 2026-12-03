@@ -144,8 +144,8 @@ public class PantallaMapa extends Pantalla {
             return;
         }
         if (!partida.estaDesbloqueado(nivel)) {
-            ventana.mostrarMensaje(ventana.texto("Completa el nivel " + (nivel - 1) + " para desbloquearlo",
-                    "Complete level " + (nivel - 1) + " to unlock it"), MensajeFlotante.Tipo.INFO);
+            ventana.mostrarMensaje("Completa el nivel " + (nivel - 1) + " para desbloquearlo",
+                    "Complete level " + (nivel - 1) + " to unlock it", MensajeFlotante.Tipo.INFO);
             return;
         }
         ventana.jugarNivel(nivel);
@@ -243,8 +243,14 @@ public class PantallaMapa extends Pantalla {
 
         if (completado) {
             int estrellas = partida.getEstrellas(nivel);
+            int arriba = cy + radio + 3;
+            g.setColor(new Color(20, 13, 44, 220));
+            g.fillRoundRect(cx - 38, arriba, 76, 24, 24, 24);
+            g.setStroke(new BasicStroke(1.5f));
+            g.setColor(new Color(201, 151, 63, 170));
+            g.drawRoundRect(cx - 38, arriba, 76, 24, 24, 24);
             for (int i = 0; i < 3; i++) {
-                dibujarEstrella(g, cx - 20 + i * 20, cy + radio + 12, 8, i < estrellas);
+                dibujarEstrella(g, cx - 22 + i * 22, arriba + 12, 9, i < estrellas);
             }
         } else if (partida.tieneProgreso() && partida.getNivelEnCurso() == nivel) {
             String texto = ventana.texto("a medias", "in progress");
@@ -284,7 +290,7 @@ public class PantallaMapa extends Pantalla {
             }
         }
         estrella.closePath();
-        g.setColor(llena ? RecursosImagenes.DORADO : new Color(20, 13, 44, 200));
+        g.setColor(llena ? RecursosImagenes.DORADO : new Color(203, 187, 232, 60));
         g.fill(estrella);
         g.setStroke(new BasicStroke(1.2f));
         g.setColor(llena ? RecursosImagenes.DORADO_CLARO : new Color(203, 187, 232, 150));

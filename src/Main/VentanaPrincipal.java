@@ -104,6 +104,7 @@ public class VentanaPrincipal extends JFrame {
         });
 
         traducirVentanas();
+        mensajes.setIngles(false);
         registrarPantallas();
         pack();
         setLocationRelativeTo(null);
@@ -152,7 +153,8 @@ public class VentanaPrincipal extends JFrame {
         idiomaElegidoSinSesion = false;
         setIdioma(usuario.getPreferencias().getIdioma());
         navegacion.irSinRegreso(PANTALLA_MENU);
-        mostrarMensaje(texto("¡Bienvenido, ", "Welcome, ") + usuario.getNombreCompleto() + "!", MensajeFlotante.Tipo.INFO);
+        mostrarMensaje("¡Bienvenido, " + usuario.getNombreCompleto() + "!", "Welcome, " + usuario.getNombreCompleto() + "!",
+                MensajeFlotante.Tipo.INFO);
     }
 
     public void cerrarSesion() {
@@ -165,7 +167,7 @@ public class VentanaPrincipal extends JFrame {
         duenoFoto = null;
         mensajes.limpiar();
         navegacion.irSinRegreso(PANTALLA_LOGIN);
-        mostrarMensaje(texto("Sesión cerrada", "Signed out"), MensajeFlotante.Tipo.INFO);
+        mostrarMensaje("Sesión cerrada", "Signed out", MensajeFlotante.Tipo.INFO);
     }
 
     private File getArchivoPartida(int numero) {
@@ -214,7 +216,7 @@ public class VentanaPrincipal extends JFrame {
 
     public void jugarNivel(int nivel) {
         if (partidaActual == null || !gestorNiveles.existe(nivel) || !partidaActual.estaDesbloqueado(nivel)) {
-            mostrarMensaje(texto("Ese nivel todavía está bloqueado", "That level is still locked"), MensajeFlotante.Tipo.ERROR);
+            mostrarMensaje("Ese nivel todavía está bloqueado", "That level is still locked", MensajeFlotante.Tipo.ERROR);
             return;
         }
         NivelBase datos = gestorNiveles.getNivel(nivel);
@@ -279,6 +281,15 @@ public class VentanaPrincipal extends JFrame {
         mensajes.mostrar(texto, tipo);
     }
 
+    public void mostrarMensaje(String espanol, String ingles, MensajeFlotante.Tipo tipo) {
+        mensajes.mostrar(espanol, ingles, tipo);
+    }
+
+    public void mostrarResultado(GestorUsuarios.Resultado resultado, MensajeFlotante.Tipo tipo) {
+        String[] par = parResultado(resultado);
+        mostrarMensaje(par[0], par[1], tipo);
+    }
+
     public void salir() {
         int opcion = JOptionPane.showConfirmDialog(this,
                 texto("¿Seguro que quieres salir?", "Are you sure you want to exit?"),
@@ -310,6 +321,7 @@ public class VentanaPrincipal extends JFrame {
         if (Preferencias.ESPANOL.equals(idioma) || Preferencias.INGLES.equals(idioma)) {
             this.idioma = idioma;
             traducirVentanas();
+            mensajes.setIngles(Preferencias.INGLES.equals(idioma));
             if (gestorUsuarios.haySesion()) {
                 gestorUsuarios.getUsuarioActual().getPreferencias().setIdioma(idioma);
             } else {
@@ -348,35 +360,40 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public String textoResultado(GestorUsuarios.Resultado resultado) {
+        String[] par = parResultado(resultado);
+        return texto(par[0], par[1]);
+    }
+
+    private String[] parResultado(GestorUsuarios.Resultado resultado) {
         switch (resultado) {
             case OK:
-                return "";
+                return new String[]{"", ""};
             case USUARIO_VACIO:
-                return texto("Escribe tu nombre de usuario", "Enter your username");
+                return new String[]{"Escribe tu nombre de usuario", "Enter your username"};
             case USUARIO_CON_ESPACIOS:
-                return texto("El usuario no puede tener espacios", "Username cannot contain spaces");
+                return new String[]{"El usuario no puede tener espacios", "Username cannot contain spaces"};
             case USUARIO_INVALIDO:
-                return texto("Usa solo letras, números o _ (máx. 20)", "Use only letters, numbers or _ (max. 20)");
+                return new String[]{"Usa solo letras, números o _ (máx. 20)", "Use only letters, numbers or _ (max. 20)"};
             case USUARIO_EXISTE:
-                return texto("Ese usuario ya existe", "That username is already taken");
+                return new String[]{"Ese usuario ya existe", "That username is already taken"};
             case NOMBRE_VACIO:
-                return texto("Escribe tu nombre completo", "Enter your full name");
+                return new String[]{"Escribe tu nombre completo", "Enter your full name"};
             case CONTRASENA_VACIA:
-                return texto("Escribe tu contraseña", "Enter your password");
+                return new String[]{"Escribe tu contraseña", "Enter your password"};
             case CONTRASENA_DEBIL:
-                return texto("La contraseña no cumple todas las reglas", "Password does not meet all the rules");
+                return new String[]{"La contraseña no cumple todas las reglas", "Password does not meet all the rules"};
             case CONTRASENAS_NO_COINCIDEN:
-                return texto("Las contraseñas no coinciden", "Passwords do not match");
+                return new String[]{"Las contraseñas no coinciden", "Passwords do not match"};
             case USUARIO_NO_EXISTE:
-                return texto("El usuario no existe", "User does not exist");
+                return new String[]{"El usuario no existe", "User does not exist"};
             case CONTRASENA_INCORRECTA:
-                return texto("Contraseña incorrecta", "Incorrect password");
+                return new String[]{"Contraseña incorrecta", "Incorrect password"};
             case SIN_SESION:
-                return texto("No hay una sesión iniciada", "No user is signed in");
+                return new String[]{"No hay una sesión iniciada", "No user is signed in"};
             case ARCHIVO_DANADO:
-                return texto("Los datos de este usuario están dañados", "This user's data is corrupted");
+                return new String[]{"Los datos de este usuario están dañados", "This user's data is corrupted"};
             default:
-                return texto("No se pudo guardar la información", "Could not save the information");
+                return new String[]{"No se pudo guardar la información", "Could not save the information"};
         }
     }
 

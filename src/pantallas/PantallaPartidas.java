@@ -102,8 +102,8 @@ public class PantallaPartidas extends Pantalla {
                 partidas[i] = ventana.cargarPartida(numero);
             } catch (IOException e) {
                 partidas[i] = null;
-                ventana.mostrarMensaje(ventana.texto("La partida " + numero + " estaba dañada",
-                        "Game " + numero + " was corrupted"), MensajeFlotante.Tipo.ERROR);
+                ventana.mostrarMensaje("La partida " + numero + " estaba dañada",
+                        "Game " + numero + " was corrupted", MensajeFlotante.Tipo.ERROR);
             }
         }
         actualizarTextos();
@@ -159,12 +159,12 @@ public class PantallaPartidas extends Pantalla {
         }
         Partida partida = new Partida(numero, nombre);
         if (!ventana.guardarPartida(partida)) {
-            ventana.mostrarMensaje(ventana.texto("No se pudo crear la partida", "Could not create the game"),
+            ventana.mostrarMensaje("No se pudo crear la partida", "Could not create the game",
                     MensajeFlotante.Tipo.ERROR);
             return null;
         }
         partidas[numero - 1] = partida;
-        ventana.mostrarMensaje(ventana.texto("Partida creada", "Game created"), MensajeFlotante.Tipo.EXITO);
+        ventana.mostrarMensaje("Partida creada", "Game created", MensajeFlotante.Tipo.EXITO);
         actualizarTextos();
         return partida;
     }
@@ -183,9 +183,9 @@ public class PantallaPartidas extends Pantalla {
         }
         if (ventana.borrarPartida(numero)) {
             partidas[numero - 1] = null;
-            ventana.mostrarMensaje(ventana.texto("Partida borrada", "Game deleted"), MensajeFlotante.Tipo.INFO);
+            ventana.mostrarMensaje("Partida borrada", "Game deleted", MensajeFlotante.Tipo.INFO);
         } else {
-            ventana.mostrarMensaje(ventana.texto("No se pudo borrar la partida", "Could not delete the game"),
+            ventana.mostrarMensaje("No se pudo borrar la partida", "Could not delete the game",
                     MensajeFlotante.Tipo.ERROR);
         }
         actualizarTextos();

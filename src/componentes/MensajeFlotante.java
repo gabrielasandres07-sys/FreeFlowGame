@@ -30,12 +30,18 @@ public class MensajeFlotante extends JComponent {
 
     private static class Mensaje {
 
-        private final String texto;
+        private final String espanol;
+        private final String ingles;
         private final Tipo tipo;
 
-        Mensaje(String texto, Tipo tipo) {
-            this.texto = texto;
+        Mensaje(String espanol, String ingles, Tipo tipo) {
+            this.espanol = espanol;
+            this.ingles = ingles;
             this.tipo = tipo;
+        }
+
+        String getTexto(boolean enIngles) {
+            return enIngles ? ingles : espanol;
         }
     }
 
@@ -51,6 +57,7 @@ public class MensajeFlotante extends JComponent {
     private final Timer temporizador;
     private Mensaje actual;
     private int tiempo;
+    private boolean enIngles;
 
     public MensajeFlotante() {
         setOpaque(false);
@@ -58,14 +65,23 @@ public class MensajeFlotante extends JComponent {
     }
 
     public void mostrar(String texto, Tipo tipo) {
+        mostrar(texto, texto, tipo);
+    }
+
+    public void mostrar(String espanol, String ingles, Tipo tipo) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> mostrar(texto, tipo));
+            SwingUtilities.invokeLater(() -> mostrar(espanol, ingles, tipo));
             return;
         }
-        cola.add(new Mensaje(texto, tipo));
+        cola.add(new Mensaje(espanol, ingles, tipo));
         if (actual == null) {
             siguiente();
         }
+    }
+
+    public void setIngles(boolean enIngles) {
+        this.enIngles = enIngles;
+        repaint();
     }
 
     public int getPendientes() {
@@ -133,7 +149,8 @@ public class MensajeFlotante extends JComponent {
 
         g2.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
         FontMetrics medidas = g2.getFontMetrics();
-        int ancho = Math.min(getWidth() - 40, medidas.stringWidth(actual.texto) + 64);
+        String texto = actual.getTexto(enIngles);
+        int ancho = Math.min(getWidth() - 40, medidas.stringWidth(texto) + 64);
         int x = (getWidth() - ancho) / 2;
         int y = POSICION_Y - (int) ((1 - opacidad) * 20);
         Color borde = getColorBorde(actual.tipo);
@@ -147,7 +164,7 @@ public class MensajeFlotante extends JComponent {
 
         g2.setColor(RecursosImagenes.TEXTO);
         int textoY = y + (ALTO - medidas.getHeight()) / 2 + medidas.getAscent();
-        g2.drawString(actual.texto, x + 40, textoY);
+        g2.drawString(texto, x + 40, textoY);
         g2.dispose();
     }
 }

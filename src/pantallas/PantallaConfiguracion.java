@@ -285,9 +285,9 @@ public class PantallaConfiguracion extends Pantalla {
         GestorUsuarios.Resultado resultado = ventana.getGestorUsuarios().cambiarNombreCompleto(campoNombre.getText());
         if (resultado == GestorUsuarios.Resultado.OK) {
             campoNombre.setText(getUsuario().getNombreCompleto());
-            ventana.mostrarMensaje(ventana.texto("Nombre actualizado", "Name updated"), MensajeFlotante.Tipo.EXITO);
+            ventana.mostrarMensaje("Nombre actualizado", "Name updated", MensajeFlotante.Tipo.EXITO);
         } else {
-            ventana.mostrarMensaje(ventana.textoResultado(resultado), MensajeFlotante.Tipo.ERROR);
+            ventana.mostrarResultado(resultado, MensajeFlotante.Tipo.ERROR);
         }
         repintar();
     }
@@ -299,9 +299,9 @@ public class PantallaConfiguracion extends Pantalla {
             campoActual.limpiar();
             campoNueva.limpiar();
             campoConfirmacion.limpiar();
-            ventana.mostrarMensaje(ventana.texto("Contraseña actualizada", "Password updated"), MensajeFlotante.Tipo.EXITO);
+            ventana.mostrarMensaje("Contraseña actualizada", "Password updated", MensajeFlotante.Tipo.EXITO);
         } else {
-            ventana.mostrarMensaje(ventana.textoResultado(resultado), MensajeFlotante.Tipo.ERROR);
+            ventana.mostrarResultado(resultado, MensajeFlotante.Tipo.ERROR);
         }
     }
 

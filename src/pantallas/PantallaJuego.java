@@ -120,7 +120,7 @@ public class PantallaJuego extends Pantalla {
             ventana.getGestorSonido().reproducirNivel(nivel);
         }
         if (continuar) {
-            ventana.mostrarMensaje(ventana.texto("Sigues donde lo dejaste", "Picking up where you left off"),
+            ventana.mostrarMensaje("Sigues donde lo dejaste", "Picking up where you left off",
                     MensajeFlotante.Tipo.INFO);
         }
         if (!revisarFin() && estaActiva()) {
@@ -352,10 +352,10 @@ public class PantallaJuego extends Pantalla {
             registrarHistorial(RegistroHistorial.victoria(nivel, partida.getNumero(), puntaje.getPuntos(),
                     puntaje.getEstrellas(), puntaje.getSegundosUsados(), puntaje.getFallos(), juego.getMovimientos()));
             ventana.getGestorSonido().reproducir(Efecto.VICTORIA);
-            ventana.mostrarMensaje(ventana.texto("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!"),
+            ventana.mostrarMensaje("¡Nivel " + nivel + " completado!", "Level " + nivel + " complete!",
                     MensajeFlotante.Tipo.EXITO);
             if (!yaAbierto) {
-                ventana.mostrarMensaje(ventana.texto("¡Nivel " + (nivel + 1) + " desbloqueado!", "Level " + (nivel + 1) + " unlocked!"),
+                ventana.mostrarMensaje("¡Nivel " + (nivel + 1) + " desbloqueado!", "Level " + (nivel + 1) + " unlocked!",
                         MensajeFlotante.Tipo.INFO);
             }
             boolean nuevoRecord = recordAnterior > 0 && puntaje.getPuntos() > recordAnterior;
@@ -363,7 +363,7 @@ public class PantallaJuego extends Pantalla {
                     haySiguiente, partida.getEstrellasTotales(), partida.getPuntajeTotal());
         } else {
             partida.registrarDerrota(nivel);
-            ventana.mostrarMensaje(ventana.texto("Nivel perdido", "Level lost"), MensajeFlotante.Tipo.ERROR);
+            ventana.mostrarMensaje("Nivel perdido", "Level lost", MensajeFlotante.Tipo.ERROR);
             boolean porTiempo = juego.getTiempoLimite() > 0 && juego.getSegundosRestantes() == 0;
             registrarHistorial(RegistroHistorial.derrota(nivel, partida.getNumero(), porTiempo,
                     juego.getSegundosTranscurridos(), juego.getFallos(), juego.getMovimientos()));

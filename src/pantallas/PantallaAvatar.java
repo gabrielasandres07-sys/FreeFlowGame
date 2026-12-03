@@ -252,7 +252,7 @@ public class PantallaAvatar extends Pantalla {
         }
         File archivo = selector.getSelectedFile();
         if (archivo.length() > PESO_MAXIMO) {
-            ventana.mostrarMensaje(ventana.texto("La imagen pesa más de 15 MB", "The image is larger than 15 MB"),
+            ventana.mostrarMensaje("La imagen pesa más de 15 MB", "The image is larger than 15 MB",
                     MensajeFlotante.Tipo.ERROR);
             return;
         }
@@ -263,7 +263,7 @@ public class PantallaAvatar extends Pantalla {
             imagen = null;
         }
         if (imagen == null) {
-            ventana.mostrarMensaje(ventana.texto("No se pudo abrir esa imagen", "Could not open that image"),
+            ventana.mostrarMensaje("No se pudo abrir esa imagen", "Could not open that image",
                     MensajeFlotante.Tipo.ERROR);
             return;
         }
@@ -295,7 +295,7 @@ public class PantallaAvatar extends Pantalla {
     private void guardar() {
         if (fotoNueva != null && PROPIO.equals(seleccionado)) {
             if (!ventana.guardarFotoPropia(fotoNueva)) {
-                ventana.mostrarMensaje(ventana.texto("No se pudo guardar la foto", "Could not save the photo"),
+                ventana.mostrarMensaje("No se pudo guardar la foto", "Could not save the photo",
                         MensajeFlotante.Tipo.ERROR);
                 return;
             }
@@ -303,10 +303,10 @@ public class PantallaAvatar extends Pantalla {
         }
         GestorUsuarios.Resultado resultado = ventana.getGestorUsuarios().cambiarAvatar(seleccionado);
         if (resultado == GestorUsuarios.Resultado.OK) {
-            ventana.mostrarMensaje(ventana.texto("Avatar guardado", "Avatar saved"), MensajeFlotante.Tipo.EXITO);
+            ventana.mostrarMensaje("Avatar guardado", "Avatar saved", MensajeFlotante.Tipo.EXITO);
             volver();
         } else {
-            ventana.mostrarMensaje(ventana.textoResultado(resultado), MensajeFlotante.Tipo.ERROR);
+            ventana.mostrarResultado(resultado, MensajeFlotante.Tipo.ERROR);
         }
     }
 
