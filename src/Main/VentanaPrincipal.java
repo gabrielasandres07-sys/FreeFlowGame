@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.UIManager;
 import juego.Partida;
 import niveles.GestorNiveles;
 import niveles.NivelBase;
@@ -102,6 +103,7 @@ public class VentanaPrincipal extends JFrame {
             }
         });
 
+        traducirVentanas();
         registrarPantallas();
         pack();
         setLocationRelativeTo(null);
@@ -307,6 +309,7 @@ public class VentanaPrincipal extends JFrame {
     public void setIdioma(String idioma) {
         if (Preferencias.ESPANOL.equals(idioma) || Preferencias.INGLES.equals(idioma)) {
             this.idioma = idioma;
+            traducirVentanas();
             if (gestorUsuarios.haySesion()) {
                 gestorUsuarios.getUsuarioActual().getPreferencias().setIdioma(idioma);
             } else {
@@ -318,6 +321,30 @@ public class VentanaPrincipal extends JFrame {
             }
             repaint();
         }
+    }
+
+    private void traducirVentanas() {
+        UIManager.put("OptionPane.yesButtonText", texto("Sí", "Yes"));
+        UIManager.put("OptionPane.noButtonText", texto("No", "No"));
+        UIManager.put("OptionPane.okButtonText", texto("Aceptar", "OK"));
+        UIManager.put("OptionPane.cancelButtonText", texto("Cancelar", "Cancel"));
+        UIManager.put("FileChooser.openDialogTitleText", texto("Abrir", "Open"));
+        UIManager.put("FileChooser.openButtonText", texto("Abrir", "Open"));
+        UIManager.put("FileChooser.openButtonToolTipText", texto("Abrir el archivo elegido", "Open selected file"));
+        UIManager.put("FileChooser.cancelButtonText", texto("Cancelar", "Cancel"));
+        UIManager.put("FileChooser.cancelButtonToolTipText", texto("Cerrar sin elegir", "Close without choosing"));
+        UIManager.put("FileChooser.lookInLabelText", texto("Buscar en:", "Look in:"));
+        UIManager.put("FileChooser.fileNameLabelText", texto("Nombre del archivo:", "File name:"));
+        UIManager.put("FileChooser.filesOfTypeLabelText", texto("Tipo de archivo:", "Files of type:"));
+        UIManager.put("FileChooser.acceptAllFileFilterText", texto("Todos los archivos", "All files"));
+        UIManager.put("FileChooser.upFolderToolTipText", texto("Subir un nivel", "Up one level"));
+        UIManager.put("FileChooser.homeFolderToolTipText", texto("Inicio", "Home"));
+        UIManager.put("FileChooser.newFolderToolTipText", texto("Nueva carpeta", "New folder"));
+        UIManager.put("FileChooser.listViewButtonToolTipText", texto("Lista", "List"));
+        UIManager.put("FileChooser.detailsViewButtonToolTipText", texto("Detalles", "Details"));
+        UIManager.put("FileChooser.fileNameHeaderText", texto("Nombre", "Name"));
+        UIManager.put("FileChooser.fileSizeHeaderText", texto("Tamaño", "Size"));
+        UIManager.put("FileChooser.fileDateHeaderText", texto("Modificado", "Modified"));
     }
 
     public String textoResultado(GestorUsuarios.Resultado resultado) {
