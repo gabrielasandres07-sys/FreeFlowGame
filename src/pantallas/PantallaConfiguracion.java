@@ -33,12 +33,16 @@ import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import usuarios.GestorUsuarios;
 import usuarios.Preferencias;
 import usuarios.Usuario;
+import usuarios.ValidadorContrasena;
 
 public class PantallaConfiguracion extends Pantalla {
 
@@ -53,6 +57,8 @@ public class PantallaConfiguracion extends Pantalla {
     private static final int PISTAS_Y = 246;
     private static final int PISTA_ALTO = 40;
     private static final int AVATAR_TAMANO = 130;
+    private static final int REGLAS_Y = 586;
+    private static final int COINCIDEN_Y = 724;
 
     private final Map<Seccion, BotonImagen> pestanas = new EnumMap<>(Seccion.class);
     private final Map<Seccion, List<JComponent>> contenido = new EnumMap<>(Seccion.class);
@@ -115,18 +121,36 @@ public class PantallaConfiguracion extends Pantalla {
         campoConfirmacion = new CampoContrasena();
         botonContrasena = new BotonImagen("", BotonImagen.Estilo.PRINCIPAL);
         botonContrasena.setFont(RecursosImagenes.getFuenteSubtitulo(17f));
-        poner(Seccion.DATOS, etiquetaNombre, 44, 316, 340, 22);
-        poner(Seccion.DATOS, campoNombre, 40, 340, 350, 46);
-        poner(Seccion.DATOS, botonGuardarNombre, 40, 394, 350, 40);
-        poner(Seccion.DATOS, etiquetaActual, 44, 456, 340, 22);
-        poner(Seccion.DATOS, campoActual, 40, 480, 350, 46);
-        poner(Seccion.DATOS, etiquetaNueva, 44, 534, 340, 22);
-        poner(Seccion.DATOS, campoNueva, 40, 558, 350, 46);
-        poner(Seccion.DATOS, etiquetaConfirmacion, 44, 612, 340, 22);
-        poner(Seccion.DATOS, campoConfirmacion, 40, 636, 350, 46);
-        poner(Seccion.DATOS, botonContrasena, 40, 698, 350, 50);
+        poner(Seccion.DATOS, etiquetaNombre, 44, 310, 340, 22);
+        poner(Seccion.DATOS, campoNombre, 40, 332, 350, 44);
+        poner(Seccion.DATOS, botonGuardarNombre, 40, 382, 350, 38);
+        poner(Seccion.DATOS, etiquetaActual, 44, 438, 340, 22);
+        poner(Seccion.DATOS, campoActual, 40, 460, 350, 44);
+        poner(Seccion.DATOS, etiquetaNueva, 44, 512, 340, 22);
+        poner(Seccion.DATOS, campoNueva, 40, 534, 350, 44);
+        poner(Seccion.DATOS, etiquetaConfirmacion, 44, 654, 340, 22);
+        poner(Seccion.DATOS, campoConfirmacion, 40, 676, 350, 44);
+        poner(Seccion.DATOS, botonContrasena, 40, 746, 350, 44);
         botonGuardarNombre.addActionListener(e -> guardarNombre());
         botonContrasena.addActionListener(e -> cambiarContrasena());
+        DocumentListener alEscribir = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                repintar();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                repintar();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                repintar();
+            }
+        };
+        campoNueva.getCampo().getDocument().addDocumentListener(alEscribir);
+        campoConfirmacion.getCampo().getDocument().addDocumentListener(alEscribir);
 
         botonAvatar = new BotonImagen("", BotonImagen.Estilo.PRINCIPAL);
         poner(Seccion.IMAGENES, botonAvatar, 65, 480, 300, 56);
@@ -415,7 +439,69 @@ public class PantallaConfiguracion extends Pantalla {
         dibujarDato(g, ventana.texto("Última sesión", "Last session"), formatoFecha.format(new Date(usuario.getUltimoAcceso())), 294);
         g.setStroke(new BasicStroke(1f));
         g.setColor(new Color(201, 151, 63, 90));
-        g.drawLine(44, 446, 386, 446);
+        g.drawLine(44, 430, 386, 430);
+        dibujarReglas(g);
+        dibujarCoincidencia(g);
+    }
+
+    private String textoRegla(ValidadorContrasena.Regla regla) {
+        switch (regla) {
+            case LONGITUD:
+                return ventana.texto("8 caracteres", "8 characters");
+            case MAYUSCULA:
+                return ventana.texto("Una mayúscula", "An uppercase");
+            case MINUSCULA:
+                return ventana.texto("Una minúscula", "A lowercase");
+            case NUMERO:
+                return ventana.texto("Un número", "A number");
+            default:
+                return ventana.texto("Un símbolo", "A symbol");
+        }
+    }
+
+    private void dibujarMarca(Graphics2D g, int x, int y, boolean cumplida) {
+        g.setStroke(new BasicStroke(2f));
+        if (cumplida) {
+            g.setColor(RecursosImagenes.EXITO);
+            g.fillOval(x, y, 16, 16);
+            g.setColor(RecursosImagenes.MORADO_OSCURO);
+            g.drawLine(x + 4, y + 8, x + 7, y + 11);
+            g.drawLine(x + 7, y + 11, x + 12, y + 5);
+        } else {
+            g.setColor(RecursosImagenes.TEXTO_SUAVE);
+            g.drawOval(x + 1, y + 1, 14, 14);
+            g.drawLine(x + 5, y + 5, x + 11, y + 11);
+            g.drawLine(x + 11, y + 5, x + 5, y + 11);
+        }
+    }
+
+    private void dibujarReglas(Graphics2D g) {
+        Set<ValidadorContrasena.Regla> cumplidas = ValidadorContrasena.reglasCumplidas(campoNueva.getTexto());
+        g.setFont(RecursosImagenes.getFuenteTexto(14f));
+        int i = 0;
+        for (ValidadorContrasena.Regla regla : ValidadorContrasena.Regla.values()) {
+            int x = 50 + (i % 2) * 170;
+            int y = REGLAS_Y + (i / 2) * 22;
+            boolean cumplida = cumplidas.contains(regla);
+            dibujarMarca(g, x, y, cumplida);
+            g.setColor(cumplida ? RecursosImagenes.EXITO : RecursosImagenes.TEXTO_SUAVE);
+            g.drawString(textoRegla(regla), x + 24, y + 13);
+            i++;
+        }
+    }
+
+    private void dibujarCoincidencia(Graphics2D g) {
+        String confirmacion = campoConfirmacion.getTexto();
+        if (confirmacion.isEmpty()) {
+            return;
+        }
+        boolean coinciden = confirmacion.equals(campoNueva.getTexto());
+        dibujarMarca(g, 50, COINCIDEN_Y, coinciden);
+        g.setFont(RecursosImagenes.getFuenteTexto(14f));
+        g.setColor(coinciden ? RecursosImagenes.EXITO : RecursosImagenes.ERROR);
+        g.drawString(coinciden
+                ? ventana.texto("Las contraseñas coinciden", "Passwords match")
+                : ventana.texto("Las contraseñas no coinciden", "Passwords do not match"), 74, COINCIDEN_Y + 13);
     }
 
     private void dibujarImagenes(Graphics2D g, Usuario usuario) {
