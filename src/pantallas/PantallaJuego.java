@@ -305,6 +305,9 @@ public class PantallaJuego extends Pantalla {
             return;
         }
         detenerHilos();
+        if (!juego.estaTerminado()) {
+            partida.sumarTiempo(juego.getSegundosTranscurridos());
+        }
         partida.limpiarProgreso();
         partida.iniciarNivel(nivel);
         juego.reiniciar();
@@ -338,6 +341,7 @@ public class PantallaJuego extends Pantalla {
         }
         resultadoRegistrado = true;
         detenerHilos();
+        partida.sumarTiempo(juego.getSegundosTranscurridos());
         DialogoResultado dialogo;
         if (juego.getEstado() == Juego.Estado.GANADO) {
             Puntaje puntaje = juego.getPuntaje();

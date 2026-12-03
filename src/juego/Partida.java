@@ -36,6 +36,7 @@ public class Partida implements Serializable {
     private int segundosEnCurso;
     private int fallosEnCurso;
     private int vidasEnCurso = VIDAS_SIN_LIMITE;
+    private long segundosJugados;
 
     public Partida(int numero, String nombre) {
         if (numero < 1) {
@@ -74,6 +75,7 @@ public class Partida implements Serializable {
         }
         intentos[indice(nivel)]++;
         if (nivelEnCurso != nivel) {
+            segundosJugados += segundosEnCurso;
             limpiarProgreso();
             nivelEnCurso = nivel;
         }
@@ -99,6 +101,11 @@ public class Partida implements Serializable {
     public synchronized void registrarDerrota(int nivel) {
         indice(nivel);
         limpiarProgreso();
+        tocar();
+    }
+
+    public synchronized void sumarTiempo(int segundos) {
+        segundosJugados += Math.max(0, segundos);
         tocar();
     }
 
@@ -230,6 +237,10 @@ public class Partida implements Serializable {
 
     public synchronized int getVidasEnCurso() {
         return vidasEnCurso;
+    }
+
+    public synchronized long getSegundosJugados() {
+        return segundosJugados;
     }
 
     public int getNumero() {

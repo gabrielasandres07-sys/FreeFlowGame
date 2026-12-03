@@ -36,9 +36,10 @@ public class PantallaPartidas extends Pantalla {
     private final Partida[] partidas = new Partida[MAX_PARTIDAS];
     private final BotonImagen[] botonesJugar = new BotonImagen[MAX_PARTIDAS];
     private final BotonImagen[] botonesBorrar = new BotonImagen[MAX_PARTIDAS];
+    private final BotonImagen botonNueva;
     private final BotonImagen botonVolver;
     private final BotonImagen botonIdioma;
-    private final SimpleDateFormat formatoFecha = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+    private final SimpleDateFormat formatoFecha = new SimpleDateFormat("dd/MM/yyyy");
 
     public PantallaPartidas(VentanaPrincipal ventana) {
         super(ventana, "menu");
@@ -53,6 +54,9 @@ public class PantallaPartidas extends Pantalla {
             botonesJugar[i].addActionListener(e -> jugar(numero));
             botonesBorrar[i].addActionListener(e -> borrar(numero));
         }
+        botonNueva = new BotonImagen("", BotonImagen.Estilo.PRINCIPAL);
+        agregar(botonNueva, 65, 742, 300, 54);
+        botonNueva.addActionListener(e -> nuevaPartida());
         botonVolver = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
         botonIdioma = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
         botonIdioma.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
@@ -76,6 +80,7 @@ public class PantallaPartidas extends Pantalla {
             botonesBorrar[i].setText(ventana.texto("Borrar", "Delete"));
             botonesBorrar[i].setVisible(partidas[i] != null);
         }
+        botonNueva.setText(ventana.texto("Nueva partida", "New game"));
         botonVolver.setText(ventana.texto("Volver", "Back"));
         botonIdioma.setText(ventana.texto("EN", "ES"));
         repintar();
@@ -113,6 +118,32 @@ public class PantallaPartidas extends Pantalla {
             }
         }
         ventana.elegirPartida(partida);
+    }
+
+    private void nuevaPartida() {
+        for (int i = 0; i < MAX_PARTIDAS; i++) {
+            if (partidas[i] == null) {
+                jugar(i + 1);
+                return;
+            }
+        }
+        String[] opciones = new String[MAX_PARTIDAS + 1];
+        for (int i = 0; i < MAX_PARTIDAS; i++) {
+            opciones[i] = partidas[i].getNombre();
+        }
+        opciones[MAX_PARTIDAS] = ventana.texto("Cancelar", "Cancel");
+        int elegida = JOptionPane.showOptionDialog(ventana,
+                ventana.texto("Ya tienes 3 partidas guardadas.\n¿Cuál quieres borrar para crear una nueva?",
+                        "You already have 3 saved games.\nWhich one do you want to delete to make room?"),
+                "FreeFlow", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opciones,
+                opciones[MAX_PARTIDAS]);
+        if (elegida < 0 || elegida >= MAX_PARTIDAS) {
+            return;
+        }
+        borrar(elegida + 1);
+        if (partidas[elegida] == null) {
+            jugar(elegida + 1);
+        }
     }
 
     private Partida crear(int numero) {
@@ -204,9 +235,17 @@ public class PantallaPartidas extends Pantalla {
             return;
         }
 
+        String esquina = partida.tieneProgreso()
+                ? ventana.texto("Nivel " + partida.getNivelEnCurso() + " a medias", "Level " + partida.getNivelEnCurso() + " in progress")
+                : formatoFecha.format(new Date(partida.getUltimaVez()));
+        g.setFont(RecursosImagenes.getFuenteTexto(13f));
+        int anchoEsquina = g.getFontMetrics().stringWidth(esquina);
+        g.setColor(partida.tieneProgreso() ? RecursosImagenes.DORADO : RecursosImagenes.TEXTO_SUAVE);
+        g.drawString(esquina, x + ancho - 22 - anchoEsquina, y + 36);
+
         g.setFont(RecursosImagenes.getFuenteSubtitulo(22f));
         g.setColor(RecursosImagenes.DORADO_CLARO);
-        g.drawString(partida.getNombre(), x + 22, y + 38);
+        g.drawString(recortar(g, partida.getNombre(), ancho - 66 - anchoEsquina), x + 22, y + 38);
 
         dibujarNiveles(g, partida, x + 22, y + 52);
         g.setFont(RecursosImagenes.getFuenteTexto(15f));
@@ -220,10 +259,30 @@ public class PantallaPartidas extends Pantalla {
 
         g.setFont(RecursosImagenes.getFuenteTexto(14f));
         g.setColor(RecursosImagenes.TEXTO_SUAVE);
-        String detalle = partida.tieneProgreso()
-                ? ventana.texto("Nivel " + partida.getNivelEnCurso() + " a medias", "Level " + partida.getNivelEnCurso() + " in progress")
-                : ventana.texto("Última vez: ", "Last played: ") + formatoFecha.format(new Date(partida.getUltimaVez()));
+        String detalle = ventana.texto("Puntaje: ", "Score: ") + partida.getPuntajeTotal() + "   ·   "
+                + ventana.texto("Tiempo jugado: ", "Time played: ") + formatearTiempo(partida.getSegundosJugados());
         g.drawString(detalle, x + 22, y + 94);
+    }
+
+    private String recortar(Graphics2D g, String texto, int maximo) {
+        if (g.getFontMetrics().stringWidth(texto) <= maximo) {
+            return texto;
+        }
+        String corto = texto;
+        while (corto.length() > 1 && g.getFontMetrics().stringWidth(corto + "…") > maximo) {
+            corto = corto.substring(0, corto.length() - 1);
+        }
+        return corto + "…";
+    }
+
+    private String formatearTiempo(long segundos) {
+        long horas = segundos / 3600;
+        long minutos = segundos % 3600 / 60;
+        long resto = segundos % 60;
+        if (horas > 0) {
+            return horas + ":" + String.format("%02d", minutos) + ":" + String.format("%02d", resto);
+        }
+        return minutos + ":" + String.format("%02d", resto);
     }
 
     @Override
