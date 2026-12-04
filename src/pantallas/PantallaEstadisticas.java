@@ -15,8 +15,11 @@ import componentes.BotonImagen;
 import componentes.RecursosImagenes;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Graphics2D;
 import java.awt.Shape;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
@@ -49,6 +52,10 @@ public class PantallaEstadisticas extends Pantalla {
     private static final int FILA_HISTORIAL = 46;
     private static final int FILA_RANKING = 48;
     private static final int AVATAR_RANKING = 34;
+    private static final int RANKING_Y = 242;
+    private static final int AVATAR_COMPARAR = 64;
+    private static final int COMPARAR_Y = 380;
+    private static final int FILA_COMPARAR = 44;
 
     private final Map<Seccion, BotonImagen> pestanas = new EnumMap<>(Seccion.class);
     private final SimpleDateFormat formatoFecha = new SimpleDateFormat("dd/MM HH:mm");
@@ -57,12 +64,16 @@ public class PantallaEstadisticas extends Pantalla {
     private final BotonImagen botonIdioma;
     private final BotonImagen botonAnterior;
     private final BotonImagen botonSiguiente;
+    private final BotonImagen botonCerrarComparacion;
     private Seccion seccion = Seccion.RESUMEN;
     private List<GestorRanking.Entrada> top = Collections.emptyList();
     private List<RegistroHistorial> historial = Collections.emptyList();
     private GestorRanking.Entrada miEntrada;
     private int miPosicion;
     private int pagina;
+    private GestorRanking.Entrada rival;
+    private Estadisticas estadisticasRival;
+    private int filaEncima = -1;
 
     public PantallaEstadisticas(VentanaPrincipal ventana) {
         super(ventana, "menu");
@@ -83,7 +94,10 @@ public class PantallaEstadisticas extends Pantalla {
             BotonImagen pestana = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
             pestana.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
             agregar(pestana, x, 136, 126, 42);
-            pestana.addActionListener(e -> mostrarSeccion(s));
+            pestana.addActionListener(e -> {
+                rival = null;
+                mostrarSeccion(s);
+            });
             pestanas.put(s, pestana);
             x += 131;
         }
@@ -96,6 +110,35 @@ public class PantallaEstadisticas extends Pantalla {
         agregar(botonSiguiente, 270, 736, 120, 42);
         botonAnterior.addActionListener(e -> cambiarPagina(-1));
         botonSiguiente.addActionListener(e -> cambiarPagina(1));
+        botonCerrarComparacion = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonCerrarComparacion.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        agregar(botonCerrarComparacion, 105, 742, 220, 42);
+        botonCerrarComparacion.addActionListener(e -> {
+            rival = null;
+            mostrarSeccion(Seccion.RANKING);
+        });
+
+        MouseAdapter raton = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int fila = filaRanking(e.getX(), e.getY());
+                if (fila >= 0) {
+                    abrirComparacion(top.get(fila));
+                }
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                int fila = filaRanking(e.getX(), e.getY());
+                if (fila != filaEncima) {
+                    filaEncima = fila;
+                    panel.setCursor(Cursor.getPredefinedCursor(fila >= 0 ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+                    repintar();
+                }
+            }
+        };
+        panel.addMouseListener(raton);
+        panel.addMouseMotionListener(raton);
         mostrarSeccion(Seccion.RESUMEN);
     }
 
@@ -106,6 +149,7 @@ public class PantallaEstadisticas extends Pantalla {
 
     @Override
     protected void alMostrar() {
+        rival = null;
         cargarDatos();
         pagina = 0;
         mostrarSeccion(seccion);
@@ -125,6 +169,7 @@ public class PantallaEstadisticas extends Pantalla {
         pestanas.get(Seccion.RANKING).setText("Ranking");
         botonAnterior.setText(ventana.texto("Anterior", "Previous"));
         botonSiguiente.setText(ventana.texto("Siguiente", "Next"));
+        botonCerrarComparacion.setText(ventana.texto("Volver al ranking", "Back to ranking"));
         repintar();
     }
 
@@ -181,7 +226,35 @@ public class PantallaEstadisticas extends Pantalla {
         botonSiguiente.setVisible(conPaginas);
         botonAnterior.setEnabled(pagina > 0);
         botonSiguiente.setEnabled(pagina < getPaginas() - 1);
+        botonCerrarComparacion.setVisible(nueva == Seccion.RANKING && rival != null);
+        filaEncima = -1;
+        panel.setCursor(Cursor.getDefaultCursor());
         repintar();
+    }
+
+    private boolean esYo(GestorRanking.Entrada entrada) {
+        Usuario usuario = getUsuario();
+        return usuario != null && entrada.getNombreUsuario().equalsIgnoreCase(usuario.getNombreUsuario());
+    }
+
+    private int filaRanking(int x, int y) {
+        if (seccion != Seccion.RANKING || rival != null || x < 34 || x > getAncho() - 34 || y < RANKING_Y) {
+            return -1;
+        }
+        int fila = (y - RANKING_Y) / FILA_RANKING;
+        if (fila >= top.size() || (y - RANKING_Y) % FILA_RANKING > FILA_RANKING - 6 || esYo(top.get(fila))) {
+            return -1;
+        }
+        return fila;
+    }
+
+    private void abrirComparacion(GestorRanking.Entrada otro) {
+        rival = otro;
+        estadisticasRival = ventana.getGestorUsuarios().leerEstadisticasDe(otro.getNombreUsuario());
+        if (!avatares.containsKey(otro.getNombreUsuario())) {
+            avatares.put(otro.getNombreUsuario(), cargarAvatar(otro));
+        }
+        mostrarSeccion(Seccion.RANKING);
     }
 
     private void cambiarPagina(int cambio) {
@@ -409,10 +482,20 @@ public class PantallaEstadisticas extends Pantalla {
             dibujarTextoCentrado(g, ventana.texto("Todavía no hay jugadores", "No players yet"), 470);
             return;
         }
+        g.setFont(RecursosImagenes.getFuenteTexto(12f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        String pista = ventana.texto("Toca a alguien para compararte", "Tap someone to compare");
+        g.drawString(pista, getAncho() - 44 - g.getFontMetrics().stringWidth(pista), 230);
         for (int i = 0; i < top.size(); i++) {
             GestorRanking.Entrada entrada = top.get(i);
             boolean yo = entrada.getNombreUsuario().equalsIgnoreCase(usuario.getNombreUsuario());
-            dibujarFilaRanking(g, entrada, i + 1, 242 + i * FILA_RANKING, yo);
+            int y = RANKING_Y + i * FILA_RANKING;
+            dibujarFilaRanking(g, entrada, i + 1, y, yo);
+            if (i == filaEncima) {
+                g.setStroke(new BasicStroke(1.5f));
+                g.setColor(RecursosImagenes.DORADO_CLARO);
+                g.drawRoundRect(34, y, getAncho() - 68, FILA_RANKING - 6, 18, 18);
+            }
         }
         if (miEntrada != null && miPosicion > GestorRanking.TOP) {
             g.setFont(RecursosImagenes.getFuenteTexto(13f));
@@ -420,6 +503,110 @@ public class PantallaEstadisticas extends Pantalla {
             dibujarTextoCentrado(g, ventana.texto("Tu puesto", "Your rank"), 738);
             dibujarFilaRanking(g, miEntrada, miPosicion, 746, true);
         }
+    }
+
+    private void dibujarJugador(Graphics2D g, GestorRanking.Entrada entrada, String nombre, String usuario, int cx) {
+        int x = cx - AVATAR_COMPARAR / 2;
+        int y = 252;
+        Shape circulo = new Ellipse2D.Double(x, y, AVATAR_COMPARAR, AVATAR_COMPARAR);
+        g.setColor(RecursosImagenes.MORADO);
+        g.fill(circulo);
+        BufferedImage imagen = entrada == null ? null : avatares.get(entrada.getNombreUsuario());
+        if (imagen != null) {
+            Shape antes = g.getClip();
+            g.clip(circulo);
+            g.drawImage(imagen, x, y, AVATAR_COMPARAR, AVATAR_COMPARAR, null);
+            g.setClip(antes);
+        } else {
+            String inicial = nombre.isEmpty() ? "?" : nombre.substring(0, 1).toUpperCase();
+            g.setFont(RecursosImagenes.getFuenteTitulo(28f));
+            g.setColor(RecursosImagenes.DORADO);
+            g.drawString(inicial, cx - g.getFontMetrics().stringWidth(inicial) / 2, y + AVATAR_COMPARAR / 2 + 10);
+        }
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(RecursosImagenes.DORADO);
+        g.draw(circulo);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(15f));
+        g.setColor(RecursosImagenes.DORADO_CLARO);
+        String corto = nombre;
+        while (g.getFontMetrics().stringWidth(corto) > 150 && corto.length() > 3) {
+            corto = corto.substring(0, corto.length() - 1);
+        }
+        if (!corto.equals(nombre)) {
+            corto = corto + "…";
+        }
+        g.drawString(corto, cx - g.getFontMetrics().stringWidth(corto) / 2, y + AVATAR_COMPARAR + 22);
+        g.setFont(RecursosImagenes.getFuenteTexto(12f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        String arroba = "@" + usuario;
+        g.drawString(arroba, cx - g.getFontMetrics().stringWidth(arroba) / 2, y + AVATAR_COMPARAR + 40);
+    }
+
+    private void dibujarFilaComparacion(Graphics2D g, int fila, String titulo, String mio, String suyo, int ganador) {
+        int y = COMPARAR_Y + fila * FILA_COMPARAR;
+        int izquierda = 112;
+        int derecha = getAncho() - 112;
+        g.setColor(new Color(42, 29, 82, fila % 2 == 0 ? 150 : 90));
+        g.fillRoundRect(34, y, getAncho() - 68, FILA_COMPARAR - 6, 16, 16);
+        g.setFont(RecursosImagenes.getFuenteTexto(12f));
+        g.setColor(RecursosImagenes.TEXTO_SUAVE);
+        dibujarTextoCentrado(g, titulo, y + 24);
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(17f));
+        g.setColor(ganador > 0 ? RecursosImagenes.EXITO : RecursosImagenes.TEXTO);
+        g.drawString(mio, izquierda - g.getFontMetrics().stringWidth(mio) / 2, y + 25);
+        g.setColor(ganador < 0 ? RecursosImagenes.EXITO : RecursosImagenes.TEXTO);
+        g.drawString(suyo, derecha - g.getFontMetrics().stringWidth(suyo) / 2, y + 25);
+    }
+
+    private int comparar(long mio, long suyo, boolean mayorEsMejor) {
+        if (mio == suyo) {
+            return 0;
+        }
+        return (mio > suyo) == mayorEsMejor ? 1 : -1;
+    }
+
+    private void dibujarComparacion(Graphics2D g, Usuario usuario) {
+        g.setFont(RecursosImagenes.getFuenteSubtitulo(17f));
+        g.setColor(RecursosImagenes.DORADO);
+        dibujarTextoCentrado(g, ventana.texto("Comparación", "Comparison"), 232);
+        int izquierda = 112;
+        int derecha = getAncho() - 112;
+        dibujarJugador(g, miEntrada, usuario.getNombreCompleto(), usuario.getNombreUsuario(), izquierda);
+        dibujarJugador(g, rival, rival.getNombreCompleto(), rival.getNombreUsuario(), derecha);
+        g.setFont(RecursosImagenes.getFuenteTitulo(30f));
+        g.setColor(new Color(122, 74, 18));
+        dibujarTextoCentrado(g, "VS", 297);
+        g.setColor(RecursosImagenes.DORADO);
+        dibujarTextoCentrado(g, "VS", 294);
+
+        Estadisticas mias = usuario.getEstadisticas();
+        Estadisticas suyas = estadisticasRival;
+        int miPuntaje = miEntrada == null ? 0 : miEntrada.getPuntaje();
+        int misEstrellas = miEntrada == null ? 0 : miEntrada.getEstrellas();
+        int misNiveles = miEntrada == null ? 0 : miEntrada.getNivelesCompletados();
+        String sinDato = "—";
+        dibujarFilaComparacion(g, 0, ventana.texto("Puntaje general", "Overall score"),
+                String.valueOf(miPuntaje), String.valueOf(rival.getPuntaje()), comparar(miPuntaje, rival.getPuntaje(), true));
+        dibujarFilaComparacion(g, 1, ventana.texto("Estrellas", "Stars"),
+                String.valueOf(misEstrellas), String.valueOf(rival.getEstrellas()), comparar(misEstrellas, rival.getEstrellas(), true));
+        dibujarFilaComparacion(g, 2, ventana.texto("Niveles completados", "Levels completed"),
+                misNiveles + "/" + Partida.TOTAL_NIVELES, rival.getNivelesCompletados() + "/" + Partida.TOTAL_NIVELES,
+                comparar(misNiveles, rival.getNivelesCompletados(), true));
+        dibujarFilaComparacion(g, 3, ventana.texto("Mejor puntaje", "Best score"),
+                String.valueOf(mias.getMejorPuntaje()), suyas == null ? sinDato : String.valueOf(suyas.getMejorPuntaje()),
+                suyas == null ? 0 : comparar(mias.getMejorPuntaje(), suyas.getMejorPuntaje(), true));
+        dibujarFilaComparacion(g, 4, ventana.texto("Partidas jugadas", "Games played"),
+                String.valueOf(mias.getNivelesJugados()), suyas == null ? sinDato : String.valueOf(suyas.getNivelesJugados()), 0);
+        dibujarFilaComparacion(g, 5, ventana.texto("Victorias", "Wins"),
+                mias.getVictorias() + " (" + mias.getPorcentajeVictorias() + "%)",
+                suyas == null ? sinDato : suyas.getVictorias() + " (" + suyas.getPorcentajeVictorias() + "%)",
+                suyas == null ? 0 : comparar(mias.getPorcentajeVictorias(), suyas.getPorcentajeVictorias(), true));
+        dibujarFilaComparacion(g, 6, ventana.texto("Tiempo total", "Total time"),
+                formatearTiempo(mias.getSegundosJugados()), suyas == null ? sinDato : formatearTiempo(suyas.getSegundosJugados()), 0);
+        boolean conPromedio = suyas != null && mias.getNivelesJugados() > 0 && suyas.getNivelesJugados() > 0;
+        dibujarFilaComparacion(g, 7, ventana.texto("Tiempo promedio", "Average time"),
+                formatearTiempo(mias.getTiempoPromedio()), suyas == null ? sinDato : formatearTiempo(suyas.getTiempoPromedio()),
+                conPromedio ? comparar(mias.getTiempoPromedio(), suyas.getTiempoPromedio(), false) : 0);
     }
 
     @Override
@@ -439,7 +626,11 @@ public class PantallaEstadisticas extends Pantalla {
                 dibujarHistorial(g);
                 break;
             default:
-                dibujarRanking(g, usuario);
+                if (rival != null) {
+                    dibujarComparacion(g, usuario);
+                } else {
+                    dibujarRanking(g, usuario);
+                }
                 break;
         }
     }

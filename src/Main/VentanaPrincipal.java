@@ -159,6 +159,16 @@ public class VentanaPrincipal extends JFrame {
 
     public void cerrarSesion() {
         gestorUsuarios.cerrarSesion();
+        volverAlLogin();
+        mostrarMensaje("Sesión cerrada", "Signed out", MensajeFlotante.Tipo.INFO);
+    }
+
+    public void alEliminarCuenta() {
+        volverAlLogin();
+        mostrarMensaje("Cuenta eliminada", "Account deleted", MensajeFlotante.Tipo.INFO);
+    }
+
+    private void volverAlLogin() {
         gestorSonido.setPreferencias(null);
         idiomaElegidoSinSesion = false;
         partidaActual = null;
@@ -167,7 +177,6 @@ public class VentanaPrincipal extends JFrame {
         duenoFoto = null;
         mensajes.limpiar();
         navegacion.irSinRegreso(PANTALLA_LOGIN);
-        mostrarMensaje("Sesión cerrada", "Signed out", MensajeFlotante.Tipo.INFO);
     }
 
     private File getArchivoPartida(int numero) {

@@ -18,6 +18,7 @@ import componentes.CampoContrasena;
 import componentes.MensajeFlotante;
 import componentes.RecursosImagenes;
 import java.awt.BasicStroke;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
@@ -36,6 +37,9 @@ import java.util.Map;
 import java.util.Set;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -75,6 +79,7 @@ public class PantallaConfiguracion extends Pantalla {
     private final JLabel etiquetaConfirmacion;
     private final CampoContrasena campoConfirmacion;
     private final BotonImagen botonContrasena;
+    private final BotonImagen botonEliminar;
     private final BotonImagen botonAvatar;
     private final BarraVolumen barraMusica;
     private final BarraVolumen barraEfectos;
@@ -131,8 +136,12 @@ public class PantallaConfiguracion extends Pantalla {
         poner(Seccion.DATOS, etiquetaConfirmacion, 44, 654, 340, 22);
         poner(Seccion.DATOS, campoConfirmacion, 40, 676, 350, 44);
         poner(Seccion.DATOS, botonContrasena, 40, 746, 350, 44);
+        botonEliminar = new BotonImagen("", BotonImagen.Estilo.SECUNDARIO);
+        botonEliminar.setFont(RecursosImagenes.getFuenteSubtitulo(13f));
+        poner(Seccion.DATOS, botonEliminar, 256, 206, 130, 30);
         botonGuardarNombre.addActionListener(e -> guardarNombre());
         botonContrasena.addActionListener(e -> cambiarContrasena());
+        botonEliminar.addActionListener(e -> eliminarCuenta());
         DocumentListener alEscribir = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -267,6 +276,7 @@ public class PantallaConfiguracion extends Pantalla {
         etiquetaNueva.setText(ventana.texto("Contraseña nueva", "New password"));
         etiquetaConfirmacion.setText(ventana.texto("Confirmar contraseña nueva", "Confirm new password"));
         botonContrasena.setText(ventana.texto("Cambiar contraseña", "Change password"));
+        botonEliminar.setText(ventana.texto("Eliminar cuenta", "Delete account"));
         botonAvatar.setText(ventana.texto("Cambiar avatar", "Change avatar"));
         actualizarBotonesAudio();
         repintar();
@@ -324,6 +334,32 @@ public class PantallaConfiguracion extends Pantalla {
             campoNueva.limpiar();
             campoConfirmacion.limpiar();
             ventana.mostrarMensaje("Contraseña actualizada", "Password updated", MensajeFlotante.Tipo.EXITO);
+        } else {
+            ventana.mostrarResultado(resultado, MensajeFlotante.Tipo.ERROR);
+        }
+    }
+
+    private void eliminarCuenta() {
+        int primera = JOptionPane.showConfirmDialog(ventana,
+                ventana.texto("¿Seguro que quieres eliminar tu cuenta?\nSe borrarán tu perfil, tus partidas y tus estadísticas.\nNo se puede deshacer.",
+                        "Are you sure you want to delete your account?\nYour profile, games and statistics will be erased.\nThis cannot be undone."),
+                "FreeFlow", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (primera != JOptionPane.YES_OPTION) {
+            return;
+        }
+        JPasswordField confirmacion = new JPasswordField();
+        JPanel contenidoDialogo = new JPanel(new BorderLayout(0, 8));
+        contenidoDialogo.add(new JLabel(ventana.texto("Escribe tu contraseña para confirmar:",
+                "Type your password to confirm:")), BorderLayout.NORTH);
+        contenidoDialogo.add(confirmacion, BorderLayout.CENTER);
+        int segunda = JOptionPane.showConfirmDialog(ventana, contenidoDialogo, "FreeFlow",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (segunda != JOptionPane.OK_OPTION) {
+            return;
+        }
+        GestorUsuarios.Resultado resultado = ventana.getGestorUsuarios().eliminarCuenta(new String(confirmacion.getPassword()));
+        if (resultado == GestorUsuarios.Resultado.OK) {
+            ventana.alEliminarCuenta();
         } else {
             ventana.mostrarResultado(resultado, MensajeFlotante.Tipo.ERROR);
         }

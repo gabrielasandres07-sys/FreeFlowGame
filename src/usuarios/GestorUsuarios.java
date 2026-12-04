@@ -168,6 +168,37 @@ public class GestorUsuarios {
         return guardarUsuarioActual() ? Resultado.OK : Resultado.ERROR_GUARDADO;
     }
 
+    public synchronized Resultado eliminarCuenta(String contrasena) {
+        if (usuarioActual == null) {
+            return Resultado.SIN_SESION;
+        }
+        if (contrasena == null || contrasena.isEmpty()) {
+            return Resultado.CONTRASENA_VACIA;
+        }
+        if (!usuarioActual.verificarContrasena(contrasena)) {
+            return Resultado.CONTRASENA_INCORRECTA;
+        }
+        if (!archivos.borrarRecursivo(archivos.getCarpetaUsuario(usuarioActual.getNombreUsuario()))) {
+            return Resultado.ERROR_GUARDADO;
+        }
+        usuarioActual = null;
+        return Resultado.OK;
+    }
+
+    public synchronized Estadisticas leerEstadisticasDe(String nombreUsuario) {
+        if (usuarioActual != null && usuarioActual.getNombreUsuario().equalsIgnoreCase(nombreUsuario)) {
+            return usuarioActual.getEstadisticas();
+        }
+        if (validarNombreUsuario(nombreUsuario) != Resultado.OK) {
+            return null;
+        }
+        try {
+            return archivos.leer(archivoDe(nombreUsuario, ARCHIVO_ESTADISTICAS), Estadisticas.class);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     public synchronized boolean guardarUsuarioActual() {
         if (usuarioActual == null) {
             return false;
