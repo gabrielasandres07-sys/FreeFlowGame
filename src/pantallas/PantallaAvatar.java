@@ -41,8 +41,8 @@ public class PantallaAvatar extends Pantalla {
     public static final String NOMBRE = VentanaPrincipal.PANTALLA_AVATAR;
 
     private static final String[] NARNIA = {"aslan", "lucy", "edmund", "peter", "susan", "tumnus"};
-    private static final String[] HOGWARTS = {"harry", "hermione", "ron", "luna", "draco", "cho", "hagrid", "dumbledore"};
-    private static final String[] STAR_WARS = {};
+    private static final String[] HOGWARTS = {"harry", "hermione", "ron", "draco", "hagrid", "dumbledore"};
+    private static final String[] STAR_WARS = {"luke", "leia", "chewbacca", "yoda", "vader", "r2d2"};
     private static final String PROPIO = VentanaPrincipal.AVATAR_PROPIO;
     private static final String SUBIR = "+subir";
     private static final int LADO_FOTO = 300;
