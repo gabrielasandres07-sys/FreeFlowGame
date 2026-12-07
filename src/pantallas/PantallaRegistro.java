@@ -120,7 +120,7 @@ public class PantallaRegistro extends Pantalla {
         etiquetaConfirmacion.setText(ventana.texto("Confirmar contraseña", "Confirm password"));
         botonCrear.setText(ventana.texto("Crear cuenta", "Create account"));
         botonVolver.setText(ventana.texto("¿Ya tienes cuenta? Inicia sesión", "Have an account? Sign in"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         mensajeError.setText("");
         repintar();
     }

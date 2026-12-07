@@ -49,7 +49,7 @@ public class PantallaInicio extends Pantalla {
     @Override
     public void actualizarTextos() {
         botonSalir.setText(ventana.texto("Salir", "Exit"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         repintar();
     }
 

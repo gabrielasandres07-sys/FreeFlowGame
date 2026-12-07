@@ -99,7 +99,7 @@ public class PantallaMenu extends Pantalla {
         botonEstadisticas.setText(ventana.texto("Estadísticas y ranking", "Stats and ranking"));
         botonCerrarSesion.setText(ventana.texto("Cerrar sesión", "Sign out"));
         botonSalir.setText(ventana.texto("Salir", "Exit"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         repintar();
     }
 

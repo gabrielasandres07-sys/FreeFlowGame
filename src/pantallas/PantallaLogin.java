@@ -82,7 +82,7 @@ public class PantallaLogin extends Pantalla {
         botonEntrar.setText(ventana.texto("Entrar", "Sign in"));
         botonRegistro.setText(ventana.texto("¿No tienes cuenta? Regístrate", "No account? Sign up"));
         botonSalir.setText(ventana.texto("Salir", "Exit"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         mensajeError.setText("");
         repintar();
     }

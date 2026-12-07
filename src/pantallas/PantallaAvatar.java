@@ -151,7 +151,7 @@ public class PantallaAvatar extends Pantalla {
         botonInicial.setText(ventana.texto("Usar mi inicial", "Use my initial"));
         botonGuardar.setText(ventana.texto("Guardar", "Save"));
         botonVolver.setText(ventana.texto("Volver", "Back"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         repintar();
     }
 

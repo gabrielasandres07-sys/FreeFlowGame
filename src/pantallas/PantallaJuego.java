@@ -251,7 +251,7 @@ public class PantallaJuego extends Pantalla {
         boolean terminado = juego != null && juego.estaTerminado();
         botonPausa.setToolTipText(ventana.texto("Pausa", "Pause"));
         botonPausa.setVisible(!terminado);
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         botonDeshacer.setText(ventana.texto("Deshacer", "Undo"));
         botonDeshacer.setVisible(!terminado);
         botonDeshacer.setEnabled(juego != null && juego.puedeDeshacer());

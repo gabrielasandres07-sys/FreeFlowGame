@@ -163,7 +163,7 @@ public class PantallaEstadisticas extends Pantalla {
     @Override
     public void actualizarTextos() {
         botonVolver.setText(ventana.texto("Volver", "Back"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         pestanas.get(Seccion.RESUMEN).setText(ventana.texto("Resumen", "Summary"));
         pestanas.get(Seccion.HISTORIAL).setText(ventana.texto("Historial", "History"));
         pestanas.get(Seccion.RANKING).setText("Ranking");

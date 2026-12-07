@@ -82,7 +82,7 @@ public class PantallaPartidas extends Pantalla {
         }
         botonNueva.setText(ventana.texto("Nueva partida", "New game"));
         botonVolver.setText(ventana.texto("Volver", "Back"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         repintar();
     }
 

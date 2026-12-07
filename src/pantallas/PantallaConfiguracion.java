@@ -265,7 +265,7 @@ public class PantallaConfiguracion extends Pantalla {
     @Override
     public void actualizarTextos() {
         botonVolver.setText(ventana.texto("Volver", "Back"));
-        botonIdioma.setText(ventana.texto("EN", "ES"));
+        botonIdioma.setText(ventana.texto("ES", "EN"));
         pestanas.get(Seccion.DATOS).setText(ventana.texto("Datos", "Profile"));
         pestanas.get(Seccion.IMAGENES).setText(ventana.texto("Imágenes", "Images"));
         pestanas.get(Seccion.AUDIO).setText("Audio");
