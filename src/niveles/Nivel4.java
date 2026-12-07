@@ -14,7 +14,7 @@ import juego.tablero;
 public class Nivel4 extends NivelBase {
 
     public Nivel4() {
-        super(4, 8, Universo.HOGWARTS, 120, SIN_LIMITE);
+        super(4, 8, Universo.HOGWARTS, 60, SIN_LIMITE);
     }
 
     @Override

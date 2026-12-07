@@ -14,7 +14,7 @@ import juego.tablero;
 public class Nivel5 extends NivelBase {
 
     public Nivel5() {
-        super(5, 9, Universo.STAR_WARS, 90, 3);
+        super(5, 9, Universo.STAR_WARS, 50, 3);
     }
 
     @Override
